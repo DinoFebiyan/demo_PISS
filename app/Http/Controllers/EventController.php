@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DatabaseHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Event;
@@ -55,10 +56,10 @@ class EventController extends Controller
         // 1. Logika Global Search Multi Kolom
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%' . $search . '%')
-                    ->orWhere('lokasi', 'like', '%' . $search . '%')
-                    ->orWhere('kategori', 'like', '%' . $search . '%')
-                    ->orWhere('deskripsi', 'like', '%' . $search . '%');
+                $q->where('nama', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                    ->orWhere('lokasi', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                    ->orWhere('kategori', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                    ->orWhere('deskripsi', DatabaseHelper::likeOperator(), '%' . $search . '%');
             });
         }
 

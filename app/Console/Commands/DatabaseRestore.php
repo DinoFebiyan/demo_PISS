@@ -42,6 +42,21 @@ class DatabaseRestore extends Command
                 'mysql', '-h', $dbConfig['host'] ?? '127.0.0.1', '-P', (string) ($dbConfig['port'] ?? 3306),
                 '-u', $dbConfig['username'], $dbConfig['database'],
             ]);
+        } elseif ($connection === 'pgsql') {
+            $dbConfig = config("database.connections.{$connection}");
+            $sqlContent = File::get("{$tempDir}/database.sql");
+            $result = Process::env([
+                'PGPASSWORD' => $dbConfig['password'] ?? '',
+                'PGSSLMODE' => $dbConfig['sslmode'] ?? 'require',
+            ])->input($sqlContent)->run([
+                'psql',
+                '--host='.($dbConfig['host'] ?? '127.0.0.1'),
+                '--port='.($dbConfig['port'] ?? 5432),
+                '--username='.$dbConfig['username'],
+                '--dbname='.$dbConfig['database'],
+                '--set', 'ON_ERROR_STOP=on',
+            ]);
+            if ($result->failed()) { $this->error('DB Restore gagal: '.$result->errorOutput()); File::deleteDirectory($tempDir); return self::FAILURE; }
         } else {
             File::copy("{$tempDir}/database.sqlite", config('database.connections.sqlite.database') ?: database_path('database.sqlite'));
         }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DatabaseHelper;
 use App\Models\Berita;
 use App\Models\Event;
 use App\Models\Galeri;
@@ -30,7 +31,7 @@ class UmumController extends Controller
         $galeri = Galeri::whereNotIn(\DB::raw('LOWER(kategori)'), $kategoriPengecualian)
             ->where(function ($query) use ($kategoriPengecualian) {
                 foreach ($kategoriPengecualian as $keyword) {
-                    $query->where(\DB::raw('LOWER(path)'), 'not like', '%'.$keyword.'%');
+                    $query->where(\DB::raw('LOWER(path)'), DatabaseHelper::likeOperator(true), '%'.$keyword.'%');
                 }
             })
             ->inRandomOrder()
@@ -68,8 +69,8 @@ class UmumController extends Controller
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('judul', 'like', '%'.$search.'%')
-                    ->orWhere('isi_berita', 'like', '%'.$search.'%');
+                $q->where('judul', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('isi_berita', DatabaseHelper::likeOperator(), '%'.$search.'%');
             });
         }
 
@@ -108,8 +109,8 @@ class UmumController extends Controller
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%'.$search.'%')
-                    ->orWhere('lokasi', 'like', '%'.$search.'%');
+                $q->where('nama', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('lokasi', DatabaseHelper::likeOperator(), '%'.$search.'%');
             });
         }
 
@@ -151,8 +152,8 @@ class UmumController extends Controller
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama_katalog', 'like', '%'.$search.'%')
-                    ->orWhere('deskripsi', 'like', '%'.$search.'%');
+                $q->where('nama_katalog', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('deskripsi', DatabaseHelper::likeOperator(), '%'.$search.'%');
             });
         }
 
@@ -186,12 +187,12 @@ class UmumController extends Controller
 
         $query = Galeri::whereNotIn(\DB::raw('LOWER(kategori)'), ['logo', 'pembina', 'profil', 'header', 'admin'])
             ->where(function ($q) {
-                $q->where('path', 'not like', '%personel%')
-                    ->where('path', 'not like', '%pembina%')
-                    ->where('nama_file', 'not like', '%pengurus%')
-                    ->where('nama_file', 'not like', '%pelatih%')
-                    ->where('nama_file', 'not like', '%pembina%')
-                    ->where('nama_file', 'not like', '%dummy%');
+                $q->where('path', DatabaseHelper::likeOperator(true), '%personel%')
+                    ->where('path', DatabaseHelper::likeOperator(true), '%pembina%')
+                    ->where('nama_file', DatabaseHelper::likeOperator(true), '%pengurus%')
+                    ->where('nama_file', DatabaseHelper::likeOperator(true), '%pelatih%')
+                    ->where('nama_file', DatabaseHelper::likeOperator(true), '%pembina%')
+                    ->where('nama_file', DatabaseHelper::likeOperator(true), '%dummy%');
             });
 
         $search = $request->input('search');
@@ -199,8 +200,8 @@ class UmumController extends Controller
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama_file', 'like', '%'.$search.'%')
-                    ->orWhere('kategori', 'like', '%'.$search.'%');
+                $q->where('nama_file', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('kategori', DatabaseHelper::likeOperator(), '%'.$search.'%');
             });
         }
 
@@ -246,11 +247,11 @@ class UmumController extends Controller
         // Filter berdasarkan pencarian teks
         if (! empty($search)) {
             $personelQuery->where(function ($q) use ($search) {
-                $q->where('nama', 'like', '%' . $search . '%')
-                  ->orWhere('nia', 'like', '%' . $search . '%')
-                  ->orWhere('jabatan', 'like', '%' . $search . '%')
-                  ->orWhere('deskripsi', 'like', '%' . $search . '%')
-                  ->orWhere('prestasi', 'like', '%' . $search . '%');
+                $q->where('nama', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                  ->orWhere('nia', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                  ->orWhere('jabatan', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                  ->orWhere('deskripsi', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                  ->orWhere('prestasi', DatabaseHelper::likeOperator(), '%' . $search . '%');
             });
         }
 

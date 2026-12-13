@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DatabaseHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Berita;
@@ -69,10 +70,10 @@ class BeritaController extends Controller
         // 1. Global Search (Judul, Isi Berita, Nama Penulis)
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('judul', 'like', '%'.$search.'%')
-                    ->orWhere('isi_berita', 'like', '%'.$search.'%')
+                $q->where('judul', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('isi_berita', DatabaseHelper::likeOperator(), '%'.$search.'%')
                     ->orWhereHas('user', function ($userQuery) use ($search) {
-                        $userQuery->where('name', 'like', '%'.$search.'%');
+                        $userQuery->where('name', DatabaseHelper::likeOperator(), '%'.$search.'%');
                     });
             });
         }

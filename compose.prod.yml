@@ -4,7 +4,7 @@
 #  Features:
 #    - Built image (vendor + assets baked in)
 #    - Queue worker as separate container
-#    - MySQL NOT exposed externally
+#    - PostgreSQL NOT exposed externally
 #    - APP_DEBUG=false (errors never shown to users)
 #    - OPcache fully enabled in php-prod.ini
 #    - Strict resource limits
@@ -113,23 +113,22 @@ services:
           memory: 256M
 
   # ──────────────────────────────────────────────────
-  # MySQL 8.0 Database (internal only)
+  # PostgreSQL 16 Database (internal only)
   # ──────────────────────────────────────────────────
   db:
-    image: mysql:8.0
+    image: postgres:16-alpine
     container_name: jeb_db
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD}"
-      MYSQL_DATABASE: "${DB_DATABASE}"
-      MYSQL_USER: "${DB_USERNAME}"
-      MYSQL_PASSWORD: "${DB_PASSWORD}"
+      POSTGRES_DB: "${DB_DATABASE}"
+      POSTGRES_USER: "${DB_USERNAME}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
     volumes:
-      - jeb_db:/var/lib/mysql
+      - jeb_db:/var/lib/postgresql/data
     networks:
       - jeb
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_PASSWORD}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
       interval: 10s
       timeout: 5s
       retries: 15

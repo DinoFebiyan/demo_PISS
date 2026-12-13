@@ -1,48 +1,59 @@
-# =============================================================
-#  Jiwa Etnik Blambangan — Multi-stage Dockerfile
-#
-#  Stages:
-#    base        → PHP 8.2-FPM + all required extensions
-#    dev         → base (code mounted at runtime, no baking)
-#    vendor      → Composer install (intermediate)
-#    assets      → npm run build (intermediate)
-#    production  → Final image with vendor + built assets baked in
-#
-#  Usage:
-#    Dev:        docker compose up            (uses 'dev' target)
-#    Staging:    docker compose -f docker-compose.staging.yml up
-#    Production: docker compose -f docker-compose.prod.yml up
-# =============================================================
+# -------------------------------------------------------------
+# Stage 1: vendor — Install PHP dependencies (no-dev)
+# -------------------------------------------------------------
+FROM composer:2.8 AS vendor
+
+WORKDIR /app
+
+COPY composer.json composer.lock ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --no-scripts \
+    --no-autoloader \
+    --prefer-dist \
+    --ignore-platform-reqs
+
+COPY . .
+RUN composer dump-autoload \
+    --optimize \
+    --no-dev \
+    --no-interaction
 
 # -------------------------------------------------------------
-# Stage 1: base — PHP-FPM + system dependencies + extensions
+# Stage 2: assets — Build frontend assets (CSS/JS via Vite)
 # -------------------------------------------------------------
-FROM php:8.2-fpm-alpine AS base
+FROM node:20-alpine AS assets
 
-LABEL maintainer="JEB Team"
+WORKDIR /app
 
-# Install system dependencies
-RUN apk add --no-cache \
-    bash \
+COPY package.json package-lock.json ./
+RUN npm ci --frozen-lockfile
+
+COPY . .
+RUN npm run build
+
+# -------------------------------------------------------------
+# Stage 3: production — PHP 8.2-Apache + Neon Postgres + Render
+# -------------------------------------------------------------
+FROM php:8.2-apache AS production
+
+# Install system dependencies & PostgreSQL/GD libraries
+RUN apt-get update && apt-get install -y \
     curl \
-    freetype-dev \
     git \
-    icu-dev \
-    jpeg-dev \
+    unzip \
+    zip \
+    libpq-dev \
+    postgresql-client \
     libpng-dev \
+    libjpeg62-turbo-dev \
+    libfreetype6-dev \
     libwebp-dev \
     libzip-dev \
-    mysql-client \
-    netcat-openbsd \
-    oniguruma-dev \
-    unzip \
-    zip
-
-# Install PHP extensions
-RUN docker-php-ext-configure gd \
-        --with-freetype \
-        --with-jpeg \
-        --with-webp \
+    libicu-dev \
+    libonig-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j$(nproc) \
         bcmath \
         ctype \
@@ -53,99 +64,33 @@ RUN docker-php-ext-configure gd \
         mbstring \
         opcache \
         pdo \
-        pdo_mysql \
-        zip
+        pdo_pgsql \
+        pgsql \
+        zip \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Composer globally
-COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+# Aktifkan mod_rewrite Apache & arahkan DocumentRoot ke /public
+RUN a2enmod rewrite
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+
+# Copy php-prod.ini bawaanmu jika ada
+COPY docker/php/php-prod.ini $PHP_INI_DIR/conf.d/99-custom.ini
 
 WORKDIR /var/www/html
 
-# -------------------------------------------------------------
-# Stage 2: dev — Development image (source mounted at runtime)
-# -------------------------------------------------------------
-FROM base AS dev
-
-# Copy PHP dev configuration
-COPY docker/php/php.ini $PHP_INI_DIR/conf.d/99-custom.ini
-
-# Copy and register entrypoint
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
-
-EXPOSE 9000
-
-ENTRYPOINT ["entrypoint.sh"]
-CMD ["php-fpm"]
-
-# -------------------------------------------------------------
-# Stage 3: vendor — Install PHP dependencies (no-dev)
-# -------------------------------------------------------------
-FROM composer:2.8 AS vendor
-
-WORKDIR /app
-
-# Copy only dependency manifests first for layer caching
-COPY composer.json composer.lock ./
-RUN composer install \
-    --no-dev \
-    --no-interaction \
-    --no-scripts \
-    --no-autoloader \
-    --prefer-dist \
-    --ignore-platform-reqs
-
-# Copy the rest and dump optimized autoloader
-COPY . .
-RUN composer dump-autoload \
-    --optimize \
-    --no-dev \
-    --no-interaction
-
-# -------------------------------------------------------------
-# Stage 4: assets — Build frontend assets (CSS/JS via Vite)
-# -------------------------------------------------------------
-FROM node:20-alpine AS assets
-
-WORKDIR /app
-
-# Copy dependency manifests first for layer caching
-COPY package.json package-lock.json ./
-RUN npm ci --frozen-lockfile
-
-# Copy application source
-COPY . .
-
-# Build production assets
-RUN npm run build
-
-# -------------------------------------------------------------
-# Stage 5: production — Final deployable image
-# -------------------------------------------------------------
-FROM base AS production
-
-# Copy PHP production configuration (opcache enabled, debug off)
-COPY docker/php/php-prod.ini $PHP_INI_DIR/conf.d/99-custom.ini
-
-# Copy PHP vendor from vendor stage
+# Copy vendor & hasil build Vite dari stage sebelumnya
 COPY --from=vendor /app/vendor ./vendor
-
-# Copy built frontend assets from assets stage
 COPY --from=assets /app/public/build ./public/build
 
-# Copy application source code
+# Copy source code aplikasi
 COPY . .
 
-# Set correct ownership and permissions
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html/storage \
-    && chmod -R 755 /var/www/html/bootstrap/cache
+# Pastikan direktori storage lengkap & izin akses benar
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Copy and register entrypoint
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
-
-EXPOSE 9000
-
-ENTRYPOINT ["entrypoint.sh"]
-CMD ["php-fpm"]
+# Jalankan konfigurasi port dinamis Render ($PORT), storage:link, migrate --seed, dan Apache
+CMD bash -c "sed -i \"s/80/\${PORT:-80}/g\" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf && php artisan config:clear && php artisan storage:link || true && php artisan migrate --force --seed && apache2-foreground"

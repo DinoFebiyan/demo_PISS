@@ -10,7 +10,7 @@ use ZipArchive;
 class DatabaseBackup extends Command
 {
     protected $signature = 'db:backup';
-    protected $description = 'Backup database (MySQL/SQLite) dan file publik (.zip)';
+    protected $description = 'Backup database (MySQL/PostgreSQL/SQLite) dan file publik (.zip)';
 
     public function handle()
     {
@@ -26,7 +26,7 @@ class DatabaseBackup extends Command
         $zipPath = "{$backupDir}/{$zipFilename}";
 
         // 1. Dump DB
-        $dbFile = in_array($connection, ['mysql', 'mariadb']) ? 'database.sql' : 'database.sqlite';
+        $dbFile = $connection === 'sqlite' ? 'database.sqlite' : 'database.sql';
         $dbDumpPath = "{$tempDir}/{$dbFile}";
 
         if (in_array($connection, ['mysql', 'mariadb'])) {
@@ -36,6 +36,23 @@ class DatabaseBackup extends Command
                 '-u', $dbConfig['username'], '--single-transaction', '--quick', $dbConfig['database'], "--result-file={$dbDumpPath}",
             ]);
             if ($result->failed()) { $this->error('DB Dump gagal'); File::deleteDirectory($tempDir); return self::FAILURE; }
+        } elseif ($connection === 'pgsql') {
+            $dbConfig = config("database.connections.{$connection}");
+            $result = Process::env([
+                'PGPASSWORD' => $dbConfig['password'] ?? '',
+                'PGSSLMODE' => $dbConfig['sslmode'] ?? 'require',
+            ])->run([
+                'pg_dump',
+                '--host='.($dbConfig['host'] ?? '127.0.0.1'),
+                '--port='.($dbConfig['port'] ?? 5432),
+                '--username='.$dbConfig['username'],
+                '--dbname='.$dbConfig['database'],
+                '--no-owner', '--no-privileges',
+                '--clean', '--if-exists',
+                '--format=plain',
+                '--file='.$dbDumpPath,
+            ]);
+            if ($result->failed()) { $this->error('DB Dump gagal: '.$result->errorOutput()); File::deleteDirectory($tempDir); return self::FAILURE; }
         } else {
             File::copy(config('database.connections.sqlite.database') ?: database_path('database.sqlite'), $dbDumpPath);
         }

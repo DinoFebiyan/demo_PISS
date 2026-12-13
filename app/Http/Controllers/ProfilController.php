@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DatabaseHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Galeri;
@@ -39,11 +40,11 @@ class ProfilController extends Controller
             // Filter berdasarkan pencarian nama, NIA, jabatan, dll.
             if (! empty($search)) {
                 $personelQuery->where(function ($q) use ($search) {
-                    $q->where('nama', 'like', '%' . $search . '%')
-                      ->orWhere('nia', 'like', '%' . $search . '%')
-                      ->orWhere('jabatan', 'like', '%' . $search . '%')
-                      ->orWhere('deskripsi', 'like', '%' . $search . '%')
-                      ->orWhere('prestasi', 'like', '%' . $search . '%');
+                    $q->where('nama', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                      ->orWhere('nia', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                      ->orWhere('jabatan', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                      ->orWhere('deskripsi', DatabaseHelper::likeOperator(), '%' . $search . '%')
+                      ->orWhere('prestasi', DatabaseHelper::likeOperator(), '%' . $search . '%');
                 });
             }
 

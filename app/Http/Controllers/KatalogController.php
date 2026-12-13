@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DatabaseHelper;
 use App\Helpers\SanitizeHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Galeri;
@@ -71,10 +72,10 @@ class KatalogController extends Controller
         // 3. Tambahkan Logika Global Search (Mencari di Nama, Kategori, Deskripsi, dan Stok)
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama_katalog', 'like', '%'.$search.'%')
-                    ->orWhere('kategori', 'like', '%'.$search.'%')
-                    ->orWhere('deskripsi', 'like', '%'.$search.'%')
-                    ->orWhere('stok', 'like', '%'.$search.'%');
+                $q->where('nama_katalog', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('kategori', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere('deskripsi', DatabaseHelper::likeOperator(), '%'.$search.'%')
+                    ->orWhere(\DB::raw(DatabaseHelper::castToText('stok')), DatabaseHelper::likeOperator(), '%'.$search.'%');
             });
         }
 

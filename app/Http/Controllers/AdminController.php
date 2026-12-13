@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\DatabaseHelper;
 use App\Helpers\UploadHelper;
 use App\Models\Galeri;
 use App\Models\LogAktivitas;
@@ -26,9 +27,9 @@ class AdminController extends Controller
         // 1. Logika Global Search
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('no_handphone', 'like', "%{$search}%");
+                $q->where('name', DatabaseHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('email', DatabaseHelper::likeOperator(), "%{$search}%")
+                    ->orWhere('no_handphone', DatabaseHelper::likeOperator(), "%{$search}%");
             });
         }
 

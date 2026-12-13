@@ -127,48 +127,63 @@ class DatabaseSeeder extends Seeder
 
             // SEEDER KATALOG DUMMY
             for ($i = 1; $i <= 10; $i++) {
-                $katalog = Katalog::create([
-                    'nama_katalog' => 'Kostum Tari '.$i,
-                    'kategori' => 'Kostum',
-                    'stok' => 5,
-                    'deskripsi' => 'Deskripsi kostum tari ke-'.$i.'.',
-                    'status' => 'tersedia',
-                    'user_id' => $superAdmin->id,
-                ]);
+                $katalog = Katalog::updateOrCreate(
+                    ['nama_katalog' => 'Kostum Tari '.$i],
+                    [
+                        'kategori' => 'Kostum',
+                        'stok' => 5,
+                        'deskripsi' => 'Deskripsi kostum tari ke-'.$i.'.',
+                        'status' => 'tersedia',
+                        'user_id' => $superAdmin->id,
+                    ]
+                );
 
                 $pathKatalog = $this->copyDemoImage("img/images-landing-page/katalog/katalog_{$i}.jpeg", "katalog/katalog_{$i}.jpeg");
-                Galeri::create(['sumber_id' => $katalog->id, 'path' => $pathKatalog, 'nama_file' => uniqid()."_katalog_{$i}.jpeg", 'kategori' => 'katalog', 'is_watermark' => false]);
+                Galeri::updateOrCreate(
+                    ['sumber_id' => $katalog->id, 'kategori' => 'katalog'],
+                    ['path' => $pathKatalog, 'nama_file' => uniqid()."_katalog_{$i}.jpeg", 'is_watermark' => false]
+                );
             }
 
             // SEEDER BERITA DUMMY
             for ($i = 1; $i <= 10; $i++) {
-                $berita = Berita::create([
-                    'judul' => 'Update Berita Seni #'.$i,
-                    'isi_berita' => 'Konten berita ke-'.$i.' tentang kegiatan sanggar.',
-                    'jenis_berita' => 'Event',
-                    'status' => 'tayang',
-                    'user_id' => $admin->id,
-                ]);
+                $berita = Berita::updateOrCreate(
+                    ['judul' => 'Update Berita Seni #'.$i],
+                    [
+                        'isi_berita' => 'Konten berita ke-'.$i.' tentang kegiatan sanggar.',
+                        'jenis_berita' => 'Event',
+                        'status' => 'tayang',
+                        'user_id' => $admin->id,
+                    ]
+                );
 
                 $pathBerita = $this->copyDemoImage("img/images-landing-page/berita/berita_{$i}.jpeg", "berita/berita_{$i}.jpeg");
-                Galeri::create(['sumber_id' => $berita->id, 'path' => $pathBerita, 'nama_file' => uniqid()."_berita_{$i}.jpeg", 'kategori' => 'berita', 'is_watermark' => false]);
+                Galeri::updateOrCreate(
+                    ['sumber_id' => $berita->id, 'kategori' => 'berita'],
+                    ['path' => $pathBerita, 'nama_file' => uniqid()."_berita_{$i}.jpeg", 'is_watermark' => false]
+                );
             }
 
             // SEEDER EVENT DUMMY
             for ($i = 1; $i <= 10; $i++) {
-                $event = Event::create([
-                    'nama' => 'Pentas Seni #'.$i,
-                    'tanggal' => Carbon::now()->startOfMonth()->addDays($i + 10),
-                    'jam' => '19:00:00',
-                    'lokasi' => 'Pendopo Sabha Swagata Blambangan',
-                    'deskripsi' => 'Penampilan dalam rangka Hari Jadi Kabupaten Banyuwangi...',
-                    'kategori' => 'Latihan',
-                    'status' => 'belum selesai',
-                    'user_id' => $admin->id,
-                ]);
+                $event = Event::updateOrCreate(
+                    ['nama' => 'Pentas Seni #'.$i],
+                    [
+                        'tanggal' => Carbon::now()->startOfMonth()->addDays($i + 10),
+                        'jam' => '19:00:00',
+                        'lokasi' => 'Pendopo Sabha Swagata Blambangan',
+                        'deskripsi' => 'Penampilan dalam rangka Hari Jadi Kabupaten Banyuwangi...',
+                        'kategori' => 'Latihan',
+                        'status' => 'belum selesai',
+                        'user_id' => $admin->id,
+                    ]
+                );
 
                 $pathEvent = $this->copyDemoImage("img/images-landing-page/event/event_{$i}.jpeg", "event/event_{$i}.jpeg");
-                Galeri::create(['sumber_id' => $event->id, 'path' => $pathEvent, 'nama_file' => uniqid()."_event_{$i}.jpeg", 'kategori' => 'event', 'is_watermark' => false]);
+                Galeri::updateOrCreate(
+                    ['sumber_id' => $event->id, 'kategori' => 'event'],
+                    ['path' => $pathEvent, 'nama_file' => uniqid()."_event_{$i}.jpeg", 'is_watermark' => false]
+                );
             }
         } else {
             // Jika di Staging atau Production, skip data dummy
