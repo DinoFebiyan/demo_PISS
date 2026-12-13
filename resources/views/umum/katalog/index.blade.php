@@ -454,7 +454,7 @@
                             <div>
                                 <span style="font-size: 10px; background: #f1c40f; color: #2c3e50; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">{{ $item->kategori }}</span>
                                 <h4 style="margin: 10px 0 6px 0; font-size: 1.1rem; font-weight: 700; color: #2c3e50;">{{ $item->nama_katalog }}</h4>
-                                <p style="font-size: 13px; color: #555; line-height: 1.5; margin-bottom: 12px;">{{ Str::limit($item->deskripsi, 85) }}</p>
+                                <p style="font-size: 13px; color: #555; line-height: 1.5; margin-bottom: 12px;">{{ Str::limit(strip_tags($item->deskripsi), 85) }}</p>
                             </div>
                             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; border-top: 1px solid #f9f9f9; padding-top: 8px;">
                                 <span class="{{ $item->status === 'tersedia' ? 'status-tersedia' : 'status-kosong' }}">

@@ -339,6 +339,12 @@
     </script>
 
 
+@include('partials.tinymce', [
+    'editorSelector' => '#deskripsi_katalog',
+    'editorUploadUrl' => route('superadmin.berita.upload-gambar'),
+    'editorHeight' => 420,
+])
+
 @include('popup.validasi')
 @include('popup.batal')
 @include('popup.simpan')
@@ -367,7 +373,10 @@ function validateFormKatalog() {
     }
 
     // 4. Deskripsi
-    const deskripsi = document.getElementById('deskripsi_katalog');
+    let deskripsi = document.getElementById('deskripsi_katalog');
+    if (window.tinymce && tinymce.get('deskripsi_katalog')) {
+        deskripsi = { value: tinymce.get('deskripsi_katalog').getContent({ format: 'text' }) };
+    }
     if (!deskripsi.value.trim()) {
         errors.push('Deskripsi katalog belum diisi');
     }

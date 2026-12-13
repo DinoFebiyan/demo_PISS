@@ -665,7 +665,8 @@
 
                 <p class="footer-note">
                     Hanya admin yang dapat mengakses.<br>
-                    Butuh akses? Hubungi <strong><a href="https://wa.me/6282232505355" target="_blank" class="btn-daftar-cta">Super Admin</a></strong>.
+                    Butuh akses? Hubungi <strong><a href="https://wa.me/6285604817592" target="_blank" class="btn-daftar-cta">Super Admin</a></strong>.
+                    demo: <br> superadmin@jeb|Pass:1234567890 <br> admin@jeb|Pass:1234567890
                 </p>
             </form>
         </div>

@@ -18,6 +18,21 @@
         margin-bottom: 60px;
     }
 
+    /* Konten deskripsi hasil editor (TinyMCE) */
+    .katalog-deskripsi img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+    }
+    .katalog-deskripsi ul,
+    .katalog-deskripsi ol {
+        padding-left: 1.5rem;
+        margin: 0.75rem 0;
+    }
+    .katalog-deskripsi p {
+        margin-bottom: 0.85rem;
+    }
+
     .detail-header {
         display: flex;
         justify-content: space-between;
@@ -141,7 +156,7 @@
                 if ($sistemDetail && $sistemDetail->link_wa) {
                     $whatsappNumber = preg_replace('/[^0-9]/', '', $sistemDetail->link_wa);
                 } else {
-                    $whatsappNumber = '6282232505355';
+                    $whatsappNumber = '6285604817592';
                 }
 
                 // Ambil URL halaman katalog saat ini secara dinamis
@@ -183,7 +198,7 @@
         </div>
         
         <div style="margin-top: 30px; font-family: 'Poppins', sans-serif;">
-            <p style="color: #555; line-height: 1.8; text-align: justify;">{{ $katalog->deskripsi }}</p>
+            <div class="katalog-deskripsi" style="color: #555; line-height: 1.8; text-align: justify; font-family: 'Poppins', sans-serif;">{!! $katalog->deskripsi !!}</div>
             <div style="display: flex; gap: 30px; font-weight: bold; margin-top: 25px;">
                 <span style="color: {{ $katalog->status == 'tersedia' ? 'green' : 'red' }};">
                     ● {{ ucfirst($katalog->status) }}
@@ -217,7 +232,7 @@
                     </div>
 
                     <h4 style="margin: 15px 0 5px 0; font-family: 'Poppins', sans-serif; font-weight: 700; color: #111;">{{ $lain->nama_katalog }}</h4>
-                    <p style="font-size: 13px; color: #666; line-height: 1.5; margin: 0; font-family: 'Poppins', sans-serif;">{{ Str::limit($lain->deskripsi, 55) }}</p>
+                    <p style="font-size: 13px; color: #666; line-height: 1.5; margin: 0; font-family: 'Poppins', sans-serif;">{{ Str::limit(strip_tags($lain->deskripsi), 55) }}</p>
                 </div>
             </a>
         @endforeach

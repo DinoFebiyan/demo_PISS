@@ -482,6 +482,14 @@
         }
     </script>
 
+@include('partials.tinymce', [
+    'editorSelector' => '#edit_deskripsi_event',
+    'editorUploadUrl' => auth()->user()->peran === 'superadmin'
+        ? route('superadmin.berita.upload-gambar')
+        : route('admin.berita.upload-gambar'),
+    'editorHeight' => 420,
+])
+
 {{-- Popup --}}
 @include('popup.validasi')
 @include('popup.batal')
@@ -520,7 +528,10 @@ function validateFormEditEvent() {
     }
 
     // 3. Deskripsi
-    const deskripsi = document.getElementById('edit_deskripsi_event');
+    let deskripsi = document.getElementById('edit_deskripsi_event');
+    if (window.tinymce && tinymce.get('edit_deskripsi_event')) {
+        deskripsi = { value: tinymce.get('edit_deskripsi_event').getContent({ format: 'text' }) };
+    }
     if (!deskripsi.value.trim()) {
         errors.push('Deskripsi event belum diisi');
     }

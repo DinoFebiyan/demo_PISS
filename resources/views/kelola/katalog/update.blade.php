@@ -433,6 +433,12 @@
         }
     </script>
 
+@include('partials.tinymce', [
+    'editorSelector' => '#edit_deskripsi_katalog',
+    'editorUploadUrl' => route('superadmin.berita.upload-gambar'),
+    'editorHeight' => 420,
+])
+
 {{-- Popup --}}
 @include('popup.validasi')
 @include('popup.batal')
@@ -473,7 +479,10 @@ function validateFormEditKatalog() {
         errors.push('Kategori katalog belum dipilih');
     }
 
-    const deskripsi = document.getElementById('edit_deskripsi_katalog');
+    let deskripsi = document.getElementById('edit_deskripsi_katalog');
+    if (window.tinymce && tinymce.get('edit_deskripsi_katalog')) {
+        deskripsi = { value: tinymce.get('edit_deskripsi_katalog').getContent({ format: 'text' }) };
+    }
     if (!deskripsi.value.trim()) {
         errors.push('Deskripsi katalog belum diisi');
     }

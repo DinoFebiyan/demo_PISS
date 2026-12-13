@@ -106,6 +106,21 @@
         text-align: justify;
     }
 
+    /* Konten deskripsi hasil editor (TinyMCE) */
+    .event-description img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+    }
+    .event-description ul,
+    .event-description ol {
+        padding-left: 1.5rem;
+        margin: 0.75rem 0;
+    }
+    .event-description p {
+        margin-bottom: 0.85rem;
+    }
+
     /* ══ SECTION EVENT LAIN (BAWAH) ══ */
     .event-lain-section {
         background-color: #E7DCDA;
