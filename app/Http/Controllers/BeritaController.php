@@ -608,13 +608,12 @@ class BeritaController extends Controller
 
             // 6. Daftar Model Fallback Lengkap (Otomatis pindah ke versi lain jika satu versi limit/gangguan)
         $modelList = [
-            'gemini-3.8-flash',
-            'gemini-2.5-flash',
-            'gemini-3.6-flash',
-            'gemini-3.5-flash',
-            'gemini-2.5-flash-lite',
-            'gemini-3.5-flash-lite',
-            'gemini-2.5-pro',
+        'gemini-2.5-flash',
+        'gemini-2.5-pro',
+        'gemini-2.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3.6-flash',
         ];
 
         $hasilGenerasi = null;
@@ -624,15 +623,16 @@ class BeritaController extends Controller
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
             $payloadModel = $payload;
-            if (str_contains($model, 'flash')) {
+            // Hindari thinkingBudget: 0 pada varian 'lite' agar tidak ditolak (400)
+            if (str_contains($model, 'flash') && !str_contains($model, 'lite')) {
                 $payloadModel['generationConfig']['thinkingConfig'] = [
                     'thinkingBudget' => 0,
                 ];
             }
 
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout(35)
-                    ->connectTimeout(8)
+                $response = \Illuminate\Support\Facades\Http::timeout(60)
+                    ->connectTimeout(10)
                     ->withHeaders(['Content-Type' => 'application/json'])
                     ->post($url, $payloadModel);
 
@@ -641,7 +641,7 @@ class BeritaController extends Controller
                     $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
 
                     if (!empty($hasilGenerasi)) {
-                        break; // Berhasil, langsung keluar dari loop
+                        break;
                     }
                 } else {
                     $potonganError = \Illuminate\Support\Str::limit($response->body(), 180);
@@ -649,32 +649,24 @@ class BeritaController extends Controller
                     \Illuminate\Support\Facades\Log::warning("Gemini {$model} gagal ({$response->status()}): {$potonganError}");
                 }
             } catch (\Throwable $e) {
-                $daftarError[] = "{$model} (Timeout/Koneksi)";
+                $daftarError[] = "{$model} (Timeout)";
                 \Illuminate\Support\Facades\Log::error("Gagal terhubung ke {$model}: " . $e->getMessage());
             }
         }
 
-        $errorTerakhir = implode(', ', $daftarError);
+        if (empty($hasilGenerasi)) {
+            $ringkasanError = implode(', ', $daftarError);
+            \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model: ' . $ringkasanError);
 
-            if (empty($hasilGenerasi)) {
-                $errorTerakhir = $errorTerakhir ?: 'Tidak ada respons';
-                \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model. '.$errorTerakhir);
+            $pesanUser = (str_contains($ringkasanError, '403') || str_contains($ringkasanError, '401'))
+                ? "Konfigurasi GEMINI_API_KEY ditolak oleh Google ({$ringkasanError})."
+                : "Server AI sedang sibuk/timeout ({$ringkasanError}), silakan klik Generate lagi.";
 
-                $errorLower = strtolower($errorTerakhir);
-
-                if (\Illuminate\Support\Str::contains($errorLower, ['429', 'resource_exhausted', 'quota'])) {
-                    $pesanError = 'Kuota API Gemini sedang penuh (Rate Limit), silakan tunggu 1 menit lalu coba lagi.';
-                } elseif (\Illuminate\Support\Str::contains($errorLower, ['400', 'api_key_invalid', '403'])) {
-                    $pesanError = 'Konfigurasi GEMINI_API_KEY tidak valid atau ditolak oleh server Google: '.$errorTerakhir;
-                } else {
-                    $pesanError = 'Gagal menghasilkan draf berita ('.$errorTerakhir.'), silakan coba lagi.';
-                }
-
-                return response()->json([
-                    'success' => false,
-                    'message' => $pesanError,
-                ], 503);
-            }
+            return response()->json([
+                'success' => false,
+                'message' => $pesanUser,
+            ], 503);
+        }
 
             // 7. Bersihkan Sisa Wrapper Markdown Jika Masih Muncul
             $cleanText = preg_replace('/^```(?:html)?\s*|\s*```$/i', '', trim($hasilGenerasi));
