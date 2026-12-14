@@ -8,6 +8,7 @@ use App\Helpers\UploadHelper;
 use App\Models\Berita;
 use App\Models\Galeri;
 use App\Models\LogAktivitas;
+use App\Models\ReferensiTari;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -393,6 +394,46 @@ class BeritaController extends Controller
                     . "Prioritaskan hanya apa yang terlihat nyata pada foto dan informasi eksplisit dari pengurus. Jangan mengarang nama tokoh, lokasi, waktu, atau penghargaan yang tidak tercantum.\n";
             }
 
+            // 1b. Knowledge Base Referensi Tari (konteks visual & budaya multimodal)
+            $referensiTari = ReferensiTari::orderBy('nama_tari')->get();
+            $referensiTariTeks = '';
+            $referensiVisualParts = [];
+
+            if ($referensiTari->isNotEmpty()) {
+                $referensiTariTeks .= "\n--- KNOWLEDGE BASE REFERENSI TARI SANGGAR JEB ---\n"
+                    . "Gunakan data berikut sebagai rujukan budaya untuk mengenali dan mendeskripsikan tarian pada foto.\n"
+                    . "ATURAN: Cocokkan foto kegiatan baru dengan referensi yang paling relevan. Jangan memaksakan nama tari jika foto tidak menunjukkan ciri yang sesuai, dan jangan mengarang detail di luar referensi.\n";
+
+                foreach ($referensiTari as $index => $ref) {
+                    $referensiTariTeks .= "\n=== REFERENSI ".($index + 1).": {$ref->nama_tari} ===\n";
+
+                    if (! empty($ref->nama_busana)) {
+                        $referensiTariTeks .= "Nama Busana: {$ref->nama_busana}\n";
+                    }
+                    if (! empty($ref->gerakan_khas)) {
+                        $referensiTariTeks .= "Gerakan Khas: {$ref->gerakan_khas}\n";
+                    }
+                    if (! empty($ref->filosofi)) {
+                        $referensiTariTeks .= "Filosofi: {$ref->filosofi}\n";
+                    }
+
+                    if (! empty($ref->gambar_referensi) && Storage::disk('public')->exists($ref->gambar_referensi)) {
+                        $fullPath = Storage::disk('public')->path($ref->gambar_referensi);
+                        $mime = @mime_content_type($fullPath);
+
+                        if (is_string($mime) && str_starts_with($mime, 'image/')) {
+                            $referensiVisualParts[] = ['text' => "[GAMBAR REFERENSI VISUAL: {$ref->nama_tari}]"];
+                            $referensiVisualParts[] = [
+                                'inline_data' => [
+                                    'mime_type' => $mime,
+                                    'data' => base64_encode(file_get_contents($fullPath)),
+                                ],
+                            ];
+                        }
+                    }
+                }
+            }
+
             // 2. Ambil & Validasi API Key Gemini
             $apiKey = config('services.gemini.key');
             if (empty($apiKey)) {
@@ -420,30 +461,63 @@ class BeritaController extends Controller
             {$instruksiJudul}
             {$instruksiTambahan}
             {$referensiKonteks}
+            {$referensiTariTeks}
 
-            Panduan Fokus Penulisan Berdasarkan Kategori:
-            - 'Latihan Rutin': soroti kedisiplinan penari, detail olah gerak/wiraga-wirama-wirasa, dan suasana pembinaan di sanggar.
-            - 'Event / Pentas' atau 'Event': soroti kemeriahan pementasan, detail busana/tata rias adat, iringan musik tradisi, dan antusiasme penonton.
-            - 'Prestasi': soroti apresiasi atas dedikasi tim, proses latihan di balik capaian, dan dampak positif bagi pelestarian seni daerah.
-            - 'Pengumuman': sampaikan informasi inti secara lugas, terstruktur, jelas waktu/tempatnya (jika disebutkan), dan persuasif.
+           Panduan Penulisan sesuai Kategori:
+            - Jika 'Latihan Rutin': fokus pada semangat penari, detail gerakan, dan proses latihan di sanggar.
+            - Jika 'Event / Pentas' atau 'Event': fokus pada kemeriahan acara, kostum/pakaian adat, dan antusiasme penonton.
+            - Jika 'Prestasi': fokus pada rasa bangga, penghargaan, dan kerja keras tim.
+            - Jika 'Pengumuman': fokus pada informasi yang jelas, waktu, tempat, dan ajakan.
 
-            ATURAN TIPOGRAFI & STRUKTUR HTML (TINYMCE):
-            1. Awali output sesuai instruksi bagian judul di atas (menggunakan tag <h3> dan <hr>).
-            2. Bungkus setiap paragraf narasi menggunakan tag <p>...</p>.
-            3. Gunakan elemen HTML berikut secara proporsional bila relevan dengan isi berita:
-            - <strong>...</strong> untuk penekanan poin penting.
-            - <em>...</em> untuk istilah daerah/kesenian (misalnya nama tarian, gending, atau properti adat).
-            - <blockquote>...</blockquote> hanya jika ada kutipan langsung yang diberikan di catatan pengurus.
-            - <ul><li>...</li></ul> atau <ol><li>...</li></ol> jika memuat rincian poin kegiatan atau susunan acara.
-            4. Panjang artikel ideal antara 250–450 kata, padat, mengalir, dan wajib ditutup sempurna hingga tag </p> terakhir.
-            5. Keluarkan HANYA kode HTML murni tanpa blok markdown (```html) maupun kalimat pengantar/penutup di luar artikel.
-            PROMPT;
+            ATURAN TIPOGRAFI & FORMAT HTML (TINYMCE):
+            1. TAMPILKAN JUDUL REKOMENDASI SECARA VISIEL (bukan di dalam komentar HTML). Gunakan tag <h3> untuk judul utama / rekomendasi judul agar langsung terbaca di editor.
+            2. Gunakan tag tipografi HTML berikut secara proporsional agar artikel terlihat estetik:
+            - <strong>kata/frasa penting</strong> untuk penekanan point utama.
+            - <em>frasa atau istilah asing/daerah</em> (misal nama tarian, istilah gerakan).
+            - <blockquote>...</blockquote> untuk kutipan langsung dari pimpinan sanggar atau tokoh.
+            - <ul><li>...</li></ul> atau <ol><li>...</li></ol> jika ada poin-poin informasi (misal detail acara, jadwal, atau daftar pengisi acara).
+            - Tabel sederhana <table> jika ada data berbentuk rincian jadwal atau susunan acara.
+            3. Seluruh paragraf wajib dibungkus dengan tag <p>.
+            4. Buat narasi artikel secara ringkas dan padat (maksimal 300-400 kata). Pastikan seluruh kalimat dan paragraf ditulis sampai selesai hingga tag penutup </p> tanpa terpotong.
+
+            CONTOH STRUKTUR OUTPUT YANG DIHARAPKAN:
+            <h3>Rekomendasi Judul:</h3>
+            <ul>
+            <li><strong>Judul 1:</strong> Kemeriahan Pentas Seni Sanggar JEB...</li>
+            <li><strong>Judul 2:</strong> Pesona Tari Tradisional di Acara...</li>
+            </ul>
+
+            <hr>
+
+            <p>Paragraf pembuka berisi informasi <strong>5W+1H</strong> dan konteks budaya <em>tari tradisional</em>...</p>
+
+            <blockquote>"Kutipan menarik dari pimpinan sanggar atau penari utama mengenai acara ini..."</blockquote>
+
+            <p>Paragraf isi yang menjelaskan jalannya kegiatan secara detail...</p>
+
+            <p>Berikut adalah beberapa poin penting kegiatan:</p>
+            <ul>
+            <li><strong>Waktu:</strong> 19.00 WIB - Selesai</li>
+            <li><strong>Lokasi:</strong> Panggung Utama Sanggar JEB</li>
+            </ul>
+
+            <p>Paragraf penutup yang mengajak pembaca untuk terus mendukung pelestarian budaya...</p>
+         PROMPT;
 
             $parts = [
                 ['text' => $promptFinal],
             ];
 
-            // 5. Encode Gambar ke Multimodal Inline Data
+            // 5a. Lampirkan Gambar Referensi Tari dari Knowledge Base
+            foreach ($referensiVisualParts as $visualPart) {
+                $parts[] = $visualPart;
+            }
+
+            if (! empty($referensiVisualParts) && $request->hasFile('foto')) {
+                $parts[] = ['text' => '[FOTO KEGIATAN BARU YANG HARUS DIANALISIS DAN DIBERITANKAN]'];
+            }
+
+            // 5b. Encode Gambar Kegiatan Baru ke Multimodal Inline Data
             if ($request->hasFile('foto')) {
                 foreach ($request->file('foto') as $file) {
                     if ($file->isValid()) {

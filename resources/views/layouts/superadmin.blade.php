@@ -400,6 +400,7 @@
             });
         });
     </script>
+    @include('partials.preview-helpers')
     @stack('scripts')
 </body>
 </html>

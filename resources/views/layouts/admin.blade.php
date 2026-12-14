@@ -686,6 +686,7 @@
         }
         setInterval(enhanceSlideshows, 1000);
     </script>
+    @include('partials.preview-helpers')
     @stack('scripts')
 </body>
 </html>

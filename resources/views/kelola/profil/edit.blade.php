@@ -91,7 +91,11 @@
             const text = document.getElementById(displayId);
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = function(e) { preview.src = e.target.result; preview.style.display = 'block'; }
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    window.pasangHapusSinglePreview(input, previewId, displayId, 'Pilih file...');
+                }
                 reader.readAsDataURL(input.files[0]);
                 text.textContent = input.files[0].name;
             }

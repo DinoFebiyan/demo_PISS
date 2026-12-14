@@ -12,6 +12,7 @@ use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PengaturanSistemController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReferensiTariController;
 use App\Http\Controllers\UmumController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
@@ -104,6 +105,15 @@ Route::prefix('admin')->middleware(['admin.auth'])->group(function () {
     Route::get('/berita/edit/{id}', [BeritaController::class, 'edit'])->name('admin.edit-berita');
     Route::put('/berita/update/{id}', [BeritaController::class, 'update'])->name('admin.update-berita');
     Route::delete('/berita/hapus/{id}', [BeritaController::class, 'destroy'])->name('admin.hapus-berita');
+
+    // Kelola Referensi Tari (Knowledge Base AI)
+    Route::get('/kelola-referensi-tari', [ReferensiTariController::class, 'index'])->name('admin.kelola-referensi-tari');
+    Route::get('/kelola-referensi-tari/tambah', [ReferensiTariController::class, 'create'])->name('admin.tambah-referensi-tari');
+    Route::post('/kelola-referensi-tari/store', [ReferensiTariController::class, 'store'])->name('admin.store-referensi-tari');
+    Route::get('/referensi-tari/edit/{id}', [ReferensiTariController::class, 'edit'])->name('admin.edit-referensi-tari');
+    Route::put('/referensi-tari/update/{id}', [ReferensiTariController::class, 'update'])->name('admin.update-referensi-tari');
+    Route::delete('/referensi-tari/hapus/{id}', [ReferensiTariController::class, 'destroy'])->name('admin.hapus-referensi-tari');
+
     // Kelola Profil Sanggar
     Route::get('/kelola-profil', [ProfilController::class, 'index'])->name('admin.kelola-profil');
     Route::get('/kelola-profil/edit-profil', [ProfilController::class, 'edit'])->name('admin.edit-profil');
@@ -187,6 +197,14 @@ Route::prefix('superadmin')->middleware(['superadmin.auth'])->group(function () 
     Route::get('/berita/edit/{id}', [BeritaController::class, 'edit'])->name('superadmin.edit-berita');
     Route::put('/berita/update/{id}', [BeritaController::class, 'update'])->name('superadmin.update-berita');
     Route::delete('/berita/hapus/{id}', [BeritaController::class, 'destroy'])->name('superadmin.hapus-berita');
+
+    // Kelola Referensi Tari (Knowledge Base AI)
+    Route::get('/kelola-referensi-tari', [ReferensiTariController::class, 'index'])->name('superadmin.kelola-referensi-tari');
+    Route::get('/kelola-referensi-tari/tambah', [ReferensiTariController::class, 'create'])->name('superadmin.tambah-referensi-tari');
+    Route::post('/kelola-referensi-tari/store', [ReferensiTariController::class, 'store'])->name('superadmin.store-referensi-tari');
+    Route::get('/referensi-tari/edit/{id}', [ReferensiTariController::class, 'edit'])->name('superadmin.edit-referensi-tari');
+    Route::put('/referensi-tari/update/{id}', [ReferensiTariController::class, 'update'])->name('superadmin.update-referensi-tari');
+    Route::delete('/referensi-tari/hapus/{id}', [ReferensiTariController::class, 'destroy'])->name('superadmin.hapus-referensi-tari');
 
     // Kelola Profil Sanggar
     Route::get('/kelola-profil', [ProfilController::class, 'index'])->name('superadmin.kelola-profil');

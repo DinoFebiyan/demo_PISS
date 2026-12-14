@@ -156,26 +156,23 @@
         }
 
         let tumpukanHeader = [];
+        let inputHeader = null;
         function updateHeaderPreview(input) {
+            inputHeader = input;
             const display = document.getElementById('headerNameDisplay');
             const container = document.getElementById('headerPreviewContainer');
             if (input.files) {
                 for (let file of input.files) { tumpukanHeader.push(file); }
-                container.innerHTML = '';
                 const dt = new DataTransfer();
-                tumpukanHeader.forEach((file) => {
-                    dt.items.add(file);
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        const img = document.createElement('img');
-                        img.src = e.target.result;
-                        img.style = 'width:120px; height:75px; object-fit:cover; border-radius:6px;';
-                        container.appendChild(img);
-                    };
-                    reader.readAsDataURL(file);
-                });
+                tumpukanHeader.forEach((file) => dt.items.add(file));
                 input.files = dt.files;
-                display.textContent = tumpukanHeader.length + " file dipilih";
+                window.renderPreviewMultiUpload(
+                    input,
+                    tumpukanHeader,
+                    container,
+                    display,
+                    'Pilih gambar header...'
+                );
             }
         }
     </script>

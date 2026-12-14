@@ -162,33 +162,31 @@
         }
 
         let kumpulanFileAnggota = [];
+        let inputFotoAnggota = null;
         function updateFileNameAndPreview(input) {
+            inputFotoAnggota = input;
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
-            
             if (input.files && input.files.length > 0) {
                 for (let i = 0; i < input.files.length; i++) {
                     kumpulanFileAnggota.push(input.files[i]);
                 }
-                container.innerHTML = '';
                 const dataTransferObat = new DataTransfer();
-                kumpulanFileAnggota.forEach((file) => {
-                    dataTransferObat.items.add(file);
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        const wrapper = document.createElement('div');
-                        wrapper.style.display = 'inline-block';
-                        const img = document.createElement('img');
-                        img.src = e.target.result;
-                        img.style.width = '100px'; img.style.height = '100px'; img.style.objectFit = 'cover'; img.style.borderRadius = '6px'; img.style.border = '1px dashed #A87C7C';
-                        wrapper.appendChild(img); container.appendChild(wrapper);
-                    };
-                    reader.readAsDataURL(file);
-                });
+                kumpulanFileAnggota.forEach((file) => dataTransferObat.items.add(file));
                 input.files = dataTransferObat.files;
-                display.textContent = kumpulanFileAnggota.length + " file baru dipilih (terakumulasi)";
+                renderPreviewAnggota(container, input);
+                display.textContent = kumpulanFileAnggota.length + ' foto siap diunggah';
                 display.style.color = "#333";
             }
+        }
+        function renderPreviewAnggota(container, input) {
+            window.renderPreviewMultiUpload(
+                input || inputFotoAnggota,
+                kumpulanFileAnggota,
+                container,
+                document.getElementById('fileNameDisplay'),
+                'Kosongkan jika tidak ingin menambah foto...'
+            );
         }
     </script>
 @endsection

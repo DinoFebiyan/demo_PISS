@@ -396,6 +396,7 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 preview.src = e.target.result;
+                window.pasangHapusSinglePreview(input, 'avatarPreview', 'avatarNameDisplay', 'Pilih foto profil...');
             }
             reader.readAsDataURL(input.files[0]);
         }

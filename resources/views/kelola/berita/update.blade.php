@@ -394,7 +394,7 @@
                         <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
                             style="display:none" onchange="updateFileNameAndPreview(this)" multiple>
                     </div>
-                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC (foto iPhone/Mac otomatis dikonversi &amp; dikompres). Maks 2MB per file.</div>
+                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC. Maks 2MB per file.</div>
                     <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;"></div>
                     <div id="uploadStatusBox" style="display:none; margin-top:12px; padding:12px 14px; border:1px solid #EAD7D7; border-radius:10px; background:#FFF9F9;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
@@ -698,6 +698,7 @@
         // Penanganan Akumulasi Gambar Baru
         let kumpulanFileBerita = [];
         let uploadAbortController = null;
+        let inputFotoBerita = null;
 
         function tampilkanStatusUpload(pesan, persen, bisaBatal) {
             const box = document.getElementById('uploadStatusBox');
@@ -719,28 +720,18 @@
             }
         }
 
-        function renderPreviewBerita(container) {
-            container.innerHTML = '';
-            kumpulanFileBerita.forEach((file) => {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    const wrapper = document.createElement('div');
-                    wrapper.style.position = 'relative';
-                    wrapper.style.display = 'inline-block';
-
-                    const img = document.createElement('img');
-                    img.src = e.target.result;
-                    img.style.width = '100px';
-                    img.style.height = '100px';
-                    img.style.objectFit = 'cover';
-                    img.style.borderRadius = '6px';
-                    img.style.border = '1px dashed #A87C7C';
-
-                    wrapper.appendChild(img);
-                    container.appendChild(wrapper);
-                };
-                reader.readAsDataURL(file);
-            });
+        function renderPreviewBerita(container, input) {
+            const targetInput = input || inputFotoBerita;
+            window.renderPreviewMultiUpload(
+                targetInput,
+                kumpulanFileBerita,
+                container,
+                document.getElementById('fileNameDisplay'),
+                'Kosongkan jika tidak ingin menambah gambar...',
+                function (files) {
+                    tampilkanStatusUpload(files.length + ' foto siap diunggah', 100, false);
+                }
+            );
         }
 
         (function pasangTombolBatal() {
@@ -757,6 +748,8 @@
         async function updateFileNameAndPreview(input) {
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
+
+            inputFotoBerita = input;
 
             if (!input.files || input.files.length === 0) {
                 return;
@@ -778,13 +771,7 @@
                     compressThreshold: 2 * 1024 * 1024,
                     signal: uploadAbortController.signal,
                     onProgress: function (p) {
-                        const total = p.processCount || 0;
-                        const nomor = p.processIndex || 0;
-                        let pesan = 'Memproses ' + nomor + '/' + total + ': ' + (p.fileName || 'foto');
-                        if (p.message) {
-                            pesan += ' — ' + p.message;
-                        }
-                        tampilkanStatusUpload(pesan, p.overallPercent || 0, true);
+                        tampilkanStatusUpload('Sedang mengompres foto...', p.overallPercent || 0, true);
                     }
                 });
 
@@ -794,23 +781,11 @@
                 kumpulanFileBerita.forEach((file) => dataTransfer.items.add(file));
                 input.files = dataTransfer.files;
 
-                renderPreviewBerita(container);
-                display.textContent = kumpulanFileBerita.length + ' file baru dipilih (terakumulasi)';
+                renderPreviewBerita(container, input);
+                display.textContent = kumpulanFileBerita.length + ' foto siap diunggah';
                 display.style.color = '#333';
 
-                if (hasil.processed > 0) {
-                    const bagian = [];
-                    if (hasil.converted > 0) {
-                        bagian.push(hasil.converted + ' foto HEIC dikonversi');
-                    }
-                    if (hasil.compressed > 0) {
-                        bagian.push(hasil.compressed + ' foto dikompres');
-                    }
-                    const ringkas = bagian.length ? bagian.join(', ') + '. ' : '';
-                    tampilkanStatusUpload('Selesai. ' + ringkas + 'Total ' + kumpulanFileBerita.length + ' foto baru siap diunggah.', 100, false);
-                } else {
-                    tampilkanStatusUpload('Semua foto sudah ≤ 2MB, tidak perlu dikompres. Total ' + kumpulanFileBerita.length + ' foto baru siap diunggah.', 100, false);
-                }
+                tampilkanStatusUpload(kumpulanFileBerita.length + ' foto siap diunggah', 100, false);
             } catch (err) {
                 if (err && err.name === 'AbortError') {
                     const dataTransfer = new DataTransfer();
@@ -818,12 +793,12 @@
                     input.files = dataTransfer.files;
                     kumpulanFileBerita = previousFiles.slice();
 
-                    renderPreviewBerita(container);
+                    renderPreviewBerita(container, input);
                     const info = kumpulanFileBerita.length
                         ? kumpulanFileBerita.length + ' foto sebelumnya tetap dipilih.'
                         : 'Belum ada foto baru yang dipilih.';
                     tampilkanStatusUpload('Kompresi dibatalkan. ' + info, 0, false);
-                    display.textContent = kumpulanFileBerita.length + ' file baru dipilih';
+                    display.textContent = kumpulanFileBerita.length + ' foto siap diunggah';
                     display.style.color = '#333';
                 } else {
                     console.error(err);

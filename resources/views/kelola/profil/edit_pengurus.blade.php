@@ -321,46 +321,36 @@
 
         // Penanganan Akumulasi File Baru Live Preview
         let kumpulanFilePengurus = [];
+        let inputFotoPengurus = null;
 
         function updateFileNameAndPreview(input) {
+            inputFotoPengurus = input;
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
-            
+
             if (input.files && input.files.length > 0) {
                 for (let i = 0; i < input.files.length; i++) {
                     kumpulanFilePengurus.push(input.files[i]);
                 }
 
-                container.innerHTML = '';
                 const dataTransferObat = new DataTransfer();
-                
-                kumpulanFilePengurus.forEach((file) => {
-                    dataTransferObat.items.add(file);
-
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        const wrapper = document.createElement('div');
-                        wrapper.style.position = 'relative';
-                        wrapper.style.display = 'inline-block';
-
-                        const img = document.createElement('img');
-                        img.src = e.target.result;
-                        img.style.width = '100px';
-                        img.style.height = '100px';
-                        img.style.objectFit = 'cover';
-                        img.style.borderRadius = '6px';
-                        img.style.border = '1px dashed #A87C7C';
-
-                        wrapper.appendChild(img);
-                        container.appendChild(wrapper);
-                    };
-                    reader.readAsDataURL(file);
-                });
-
+                kumpulanFilePengurus.forEach((file) => dataTransferObat.items.add(file));
                 input.files = dataTransferObat.files;
-                display.textContent = kumpulanFilePengurus.length + " file baru dipilih (terakumulasi)";
+
+                renderPreviewPengurus(container, input);
+                display.textContent = kumpulanFilePengurus.length + ' foto siap diunggah';
                 display.style.color = "#333";
             }
+        }
+
+        function renderPreviewPengurus(container, input) {
+            window.renderPreviewMultiUpload(
+                input || inputFotoPengurus,
+                kumpulanFilePengurus,
+                container,
+                document.getElementById('fileNameDisplay'),
+                'Kosongkan jika tidak ingin menambah foto...'
+            );
         }
     </script>
 @endsection

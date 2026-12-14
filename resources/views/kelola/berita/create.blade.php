@@ -269,59 +269,87 @@
         }
 
         /* ==========================================
-           ✅ REKOMENDASI JUDUL (RADIO)
+           ✅ REKOMENDASI JUDUL (INPUT + DROPDOWN)
            ========================================== */
-        .judul-rekomendasi-container {
-            margin-top: 12px;
-            padding: 12px 14px;
-            border: 1px solid #EAD7D7;
-            border-radius: 10px;
-            background: #FFF9F9;
+        .judul-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
         }
 
-        .judul-rekomendasi-label {
-            font-size: 0.82rem;
+        .form-group .judul-input-row input {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .btn-rekomendasi-judul {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0 14px;
+            border: 1px solid #D4A017;
+            border-radius: 12px;
+            background: #FEF9E7;
+            color: #B08A2D;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.8rem;
             font-weight: 600;
-            color: #5b3b3b;
-            margin-bottom: 8px;
-        }
-
-        .judul-rekomendasi-options {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .judul-rekomendasi-option {
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-            padding: 8px 10px;
-            border: 1px solid #EAD7D7;
-            border-radius: 8px;
-            background: #fff;
             cursor: pointer;
-            font-size: 0.85rem;
-            color: #333;
-            line-height: 1.4;
+            white-space: nowrap;
             transition: all 0.2s ease;
         }
 
-        .judul-rekomendasi-option:hover {
-            border-color: #D4A017;
-            background: #FEF9E7;
+        .btn-rekomendasi-judul:hover {
+            background: #E4C15A;
+            color: #fff;
         }
 
-        .judul-rekomendasi-option input[type="radio"] {
-            margin-top: 2px;
-            accent-color: #C0392B;
+        .judul-rekomendasi-dropdown {
+            display: none;
+            margin-top: 8px;
+            border: 1px solid #A87C7C;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .judul-rekomendasi-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 11px 18px;
+            border: none;
+            border-bottom: 1px solid #F0E4E4;
+            background: #fff;
+            color: #333;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            line-height: 1.4;
             cursor: pointer;
-            flex-shrink: 0;
+            transition: background 0.15s ease;
         }
 
-        .judul-rekomendasi-option input[type="radio"]:checked + span {
-            font-weight: 600;
-            color: #C0392B;
+        .judul-rekomendasi-item:last-child {
+            border-bottom: none;
+        }
+
+        .judul-rekomendasi-item:hover {
+            background: #FEF9E7;
+            color: #8A4B4B;
+        }
+
+        @media (max-width: 640px) {
+            .judul-input-row {
+                flex-direction: column;
+            }
+            .btn-rekomendasi-judul {
+                width: 100%;
+                padding: 10px 14px;
+            }
         }
 
         /* ==========================================
@@ -452,7 +480,7 @@
                         <input type="file" id="foto" name="foto[]" accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif,.heic,.heif"
                             style="display:none" onchange="updateFileNameAndPreview(this)" multiple>
                     </div>
-                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC (foto iPhone/Mac otomatis dikonversi &amp; dikompres). Maks 2MB per file.</div>
+                    <div class="form-helper">Format: JPG, PNG, WEBP, HEIC. Maks 2MB per file.</div>
                     <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
                     </div>
                     <div id="uploadStatusBox" style="display:none; margin-top:12px; padding:12px 14px; border:1px solid #EAD7D7; border-radius:10px; background:#FFF9F9;">
@@ -469,14 +497,14 @@
                 {{-- Judul Berita --}}
                 <div class="form-group">
                     <label>Judul Berita</label>
-                    <input type="text" name="judul" id="judul_berita" value="{{ old('judul_berita') }}"
-                        placeholder="Masukkan judul berita..." required>
-                    <div id="judul-rekomendasi-container" class="judul-rekomendasi-container" style="display: none;">
-                        <div class="judul-rekomendasi-label">
-                            <i class="fas fa-wand-magic-sparkles"></i> Pilih rekomendasi judul:
-                        </div>
-                        <div id="judul-rekomendasi-options" class="judul-rekomendasi-options"></div>
+                    <div class="judul-input-row">
+                        <input type="text" name="judul" id="judul_berita" value="{{ old('judul_berita') }}"
+                            placeholder="Masukkan judul berita..." required>
+                        <button type="button" id="btn-rekomendasi-judul" class="btn-rekomendasi-judul">
+                            <i class="fas fa-wand-magic-sparkles"></i> Gunakan rekomendasi judul
+                        </button>
                     </div>
+                    <div id="judul-rekomendasi-dropdown" class="judul-rekomendasi-dropdown"></div>
                 </div>
 
                 <div class="form-group">
@@ -762,6 +790,7 @@
 
         let kumpulanFileBerita = [];
         let uploadAbortController = null;
+        let inputFotoBerita = null;
 
         function tampilkanStatusUpload(pesan, persen, bisaBatal) {
             const box = document.getElementById('uploadStatusBox');
@@ -783,28 +812,18 @@
             }
         }
 
-        function renderPreviewBerita(container) {
-            container.innerHTML = '';
-            kumpulanFileBerita.forEach((file) => {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    const wrapper = document.createElement('div');
-                    wrapper.style.position = 'relative';
-                    wrapper.style.display = 'inline-block';
-
-                    const img = document.createElement('img');
-                    img.src = e.target.result;
-                    img.style.maxWidth = '100px';
-                    img.style.maxHeight = '100px';
-                    img.style.objectFit = 'cover';
-                    img.style.borderRadius = '6px';
-                    img.style.border = '1px dashed #A87C7C';
-
-                    wrapper.appendChild(img);
-                    container.appendChild(wrapper);
-                };
-                reader.readAsDataURL(file);
-            });
+        function renderPreviewBerita(container, input) {
+            const targetInput = input || inputFotoBerita;
+            window.renderPreviewMultiUpload(
+                targetInput,
+                kumpulanFileBerita,
+                container,
+                document.getElementById('fileNameDisplay'),
+                'Masukkan header berita...',
+                function (files) {
+                    tampilkanStatusUpload(files.length + ' foto siap diunggah', 100, false);
+                }
+            );
         }
 
         (function pasangTombolBatal() {
@@ -821,6 +840,8 @@
         async function updateFileNameAndPreview(input) {
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
+
+            inputFotoBerita = input;
 
             if (!input.files || input.files.length === 0) {
                 return;
@@ -842,13 +863,7 @@
                     compressThreshold: 2 * 1024 * 1024,
                     signal: uploadAbortController.signal,
                     onProgress: function (p) {
-                        const total = p.processCount || 0;
-                        const nomor = p.processIndex || 0;
-                        let pesan = 'Memproses ' + nomor + '/' + total + ': ' + (p.fileName || 'foto');
-                        if (p.message) {
-                            pesan += ' — ' + p.message;
-                        }
-                        tampilkanStatusUpload(pesan, p.overallPercent || 0, true);
+                        tampilkanStatusUpload('Sedang mengompres foto...', p.overallPercent || 0, true);
                     }
                 });
 
@@ -858,23 +873,11 @@
                 kumpulanFileBerita.forEach((file) => dataTransfer.items.add(file));
                 input.files = dataTransfer.files;
 
-                renderPreviewBerita(container);
-                display.textContent = kumpulanFileBerita.length + ' file dipilih (terakumulasi)';
+                renderPreviewBerita(container, input);
+                display.textContent = kumpulanFileBerita.length + ' foto siap diunggah';
                 display.style.color = '#333';
 
-                if (hasil.processed > 0) {
-                    const bagian = [];
-                    if (hasil.converted > 0) {
-                        bagian.push(hasil.converted + ' foto HEIC dikonversi');
-                    }
-                    if (hasil.compressed > 0) {
-                        bagian.push(hasil.compressed + ' foto dikompres');
-                    }
-                    const ringkas = bagian.length ? bagian.join(', ') + '. ' : '';
-                    tampilkanStatusUpload('Selesai. ' + ringkas + 'Total ' + kumpulanFileBerita.length + ' foto siap diunggah.', 100, false);
-                } else {
-                    tampilkanStatusUpload('Semua foto sudah ≤ 2MB, tidak perlu dikompres. Total ' + kumpulanFileBerita.length + ' foto siap diunggah.', 100, false);
-                }
+                tampilkanStatusUpload(kumpulanFileBerita.length + ' foto siap diunggah', 100, false);
             } catch (err) {
                 if (err && err.name === 'AbortError') {
                     const dataTransfer = new DataTransfer();
@@ -882,7 +885,7 @@
                     input.files = dataTransfer.files;
                     kumpulanFileBerita = previousFiles.slice();
 
-                    renderPreviewBerita(container);
+                    renderPreviewBerita(container, input);
                     const info = kumpulanFileBerita.length
                         ? kumpulanFileBerita.length + ' foto sebelumnya tetap dipilih.'
                         : 'Belum ada foto yang dipilih.';
@@ -1009,56 +1012,83 @@
             const fileInput = document.getElementById('foto');
             const btnText = document.getElementById('btn-text');
             const judulInput = document.getElementById('judul_berita');
-            const rekomendasiContainer = document.getElementById('judul-rekomendasi-container');
-            const rekomendasiOptions = document.getElementById('judul-rekomendasi-options');
+            const btnRekomendasi = document.getElementById('btn-rekomendasi-judul');
+            const rekomendasiDropdown = document.getElementById('judul-rekomendasi-dropdown');
 
             if (!btnGenerate) return;
 
             const API_URL = '{{ route("generate.ai.berita") }}';
 
-            function renderJudulRekomendasi(titles) {
-                if (!rekomendasiContainer || !rekomendasiOptions) return;
+            let loadingInterval = null;
+            const loadingFrames = ['Memproses.', 'Memproses..', 'Memproses...', 'Memproses....', 'Memproses...', 'Memproses..', 'Memproses.'];
 
-                rekomendasiOptions.innerHTML = '';
+            function mulaiAnimasiMemproses() {
+                if (!btnText) return;
+                let i = 0;
+                btnText.innerText = loadingFrames[0];
+                loadingInterval = setInterval(function () {
+                    i = (i + 1) % loadingFrames.length;
+                    btnText.innerText = loadingFrames[i];
+                }, 400);
+            }
+
+            function hentikanAnimasiMemproses() {
+                if (loadingInterval) {
+                    clearInterval(loadingInterval);
+                    loadingInterval = null;
+                }
+            }
+
+            function tutupRekomendasiJudul() {
+                if (rekomendasiDropdown) {
+                    rekomendasiDropdown.style.display = 'none';
+                }
+            }
+
+            function renderJudulRekomendasi(titles) {
+                if (!btnRekomendasi || !rekomendasiDropdown) return;
+
+                rekomendasiDropdown.innerHTML = '';
 
                 if (!Array.isArray(titles) || titles.length === 0) {
-                    rekomendasiContainer.style.display = 'none';
+                    btnRekomendasi.style.display = 'none';
+                    rekomendasiDropdown.style.display = 'none';
                     return;
                 }
 
-                titles.forEach(function (title, index) {
-                    const label = document.createElement('label');
-                    label.className = 'judul-rekomendasi-option';
-
-                    const radio = document.createElement('input');
-                    radio.type = 'radio';
-                    radio.name = 'judul_rekomendasi';
-                    radio.value = title;
-                    radio.checked = index === 0;
-
-                    radio.addEventListener('change', function () {
+                titles.forEach(function (title) {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'judul-rekomendasi-item';
+                    item.textContent = title;
+                    item.addEventListener('click', function () {
                         if (judulInput) {
                             judulInput.value = title;
                             judulInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
+                        tutupRekomendasiJudul();
                     });
-
-                    const span = document.createElement('span');
-                    span.textContent = title;
-
-                    label.appendChild(radio);
-                    label.appendChild(span);
-                    rekomendasiOptions.appendChild(label);
+                    rekomendasiDropdown.appendChild(item);
                 });
 
-                rekomendasiContainer.style.display = 'block';
+                btnRekomendasi.style.display = 'inline-flex';
+                rekomendasiDropdown.style.display = 'none';
 
-                // Otomatis pilih opsi pertama dan isi input judul.
-                if (judulInput && titles[0]) {
-                    judulInput.value = titles[0];
-                    judulInput.dispatchEvent(new Event('input', { bubbles: true }));
-                }
+                btnRekomendasi.onclick = function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    rekomendasiDropdown.style.display =
+                        (rekomendasiDropdown.style.display === 'block') ? 'none' : 'block';
+                };
             }
+
+            document.addEventListener('click', function (e) {
+                if (!rekomendasiDropdown) return;
+                if (e.target === btnRekomendasi || btnRekomendasi.contains(e.target)) return;
+                if (!rekomendasiDropdown.contains(e.target)) {
+                    tutupRekomendasiJudul();
+                }
+            });
 
             btnGenerate.addEventListener('click', async function () {
                 if (window._uploadProcessing) {
@@ -1084,7 +1114,7 @@
                 btnGenerate.disabled = true;
                 const originalText = btnText ? btnText.innerText : btnGenerate.innerHTML;
                 if (btnText) {
-                    btnText.innerText = 'Memproses...';
+                    mulaiAnimasiMemproses();
                 } else {
                     btnGenerate.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
                 }
@@ -1133,6 +1163,7 @@
                         promptInput.style.display = 'block';
                     }
 
+                    hentikanAnimasiMemproses();
                     if (btnText) {
                         btnText.innerText = 'Re-generate Berita';
                     } else {
@@ -1140,6 +1171,7 @@
                     }
 
                 } catch (err) {
+                    hentikanAnimasiMemproses();
                     console.error(err);
                     alert('Terjadi kesalahan: ' + err.message);
                     if (btnText) btnText.innerText = originalText;

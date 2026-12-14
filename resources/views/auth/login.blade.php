@@ -569,13 +569,13 @@
             </div>
 
             <h1 class="title-big">Selamat <em>Datang</em> Kembali</h1>
-            <p class="title-desc">Masuk ke sistem informasi Sanggar Tari Jiwa Etnik Blambangan.</p>
-            <p>
+            <p class="title-desc">Masuk ke sistem informasi Sanggar Tari Jiwa Etnik Blambangan.
                 demo: <br> superadmin@jeb|Pass:1234567890 <br> admin@jeb|Pass:1234567890
             </p>
            
             @if (session('status'))
                 <div style="background:#FFF0F0;border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;margin-bottom:1.2rem;font-size:.82rem;color:var(--red);">
+                    {{ session('status') }}
                 </div>
             @endif
 

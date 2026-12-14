@@ -40,6 +40,9 @@
     <main>
         @yield('content')
     </main>
+
+    @include('partials.preview-helpers')
+
     @stack('scripts')
 </body>
 

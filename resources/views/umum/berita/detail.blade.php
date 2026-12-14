@@ -37,6 +37,81 @@
       z-index: 1;
     }
 
+    .hero-slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      z-index: 0;
+    }
+
+    .hero-slide.active {
+      opacity: 1;
+    }
+
+    .hero-slide-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 3;
+      width: 42px;
+      height: 42px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.45);
+      color: #ffffff;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .hero-slide-nav:hover {
+      background: rgba(0, 0, 0, 0.75);
+    }
+
+    .hero-slide-nav.prev {
+      left: 16px;
+    }
+
+    .hero-slide-nav.next {
+      right: 16px;
+    }
+
+    .hero-slide-dots {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      display: flex;
+      gap: 8px;
+    }
+
+    .hero-slide-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .hero-slide-dot.active {
+      background: #d4af37;
+      transform: scale(1.2);
+    }
+
     .hero-content-wrap {
       position: relative;
       z-index: 2;
@@ -471,19 +546,44 @@
 @section('content')
 
   @php
-    // Logika pengamanan gambar utama berita (Hero Atas)
-    $urlGambarUtama = asset('img/images-landing-page/banner_berita.jpeg');
+    // Kumpulkan seluruh gambar berita untuk slideshow hero
+    $gambarHero = [];
 
     if ($berita->galeri) {
       if ($berita->galeri instanceof \Illuminate\Support\Collection && $berita->galeri->isNotEmpty()) {
-        $urlGambarUtama = asset('storage/' . $berita->galeri->first()->path);
+        foreach ($berita->galeri as $foto) {
+          $gambarHero[] = asset('storage/' . $foto->path);
+        }
       } elseif (!($berita->galeri instanceof \Illuminate\Support\Collection) && isset($berita->galeri->path)) {
-        $urlGambarUtama = asset('storage/' . $berita->galeri->path);
+        $gambarHero[] = asset('storage/' . $berita->galeri->path);
       }
     }
+
+    if (empty($gambarHero)) {
+      $gambarHero[] = asset('img/images-landing-page/banner_berita.jpeg');
+    }
+
+    $banyakGambarHero = count($gambarHero) > 1;
   @endphp
 
-  <div class="news-detail-hero" style="background-image: url('{{ $urlGambarUtama }}');">
+  <div class="news-detail-hero" id="heroBerita" data-jumlah="{{ count($gambarHero) }}">
+    @foreach($gambarHero as $index => $gambar)
+      <div class="hero-slide {{ $index === 0 ? 'active' : '' }}" style="background-image: url('{{ $gambar }}');"></div>
+    @endforeach
+
+    @if($banyakGambarHero)
+      <button type="button" class="hero-slide-nav prev" aria-label="Gambar sebelumnya"
+        onclick="heroSlidePrev()">&#10094;</button>
+      <button type="button" class="hero-slide-nav next" aria-label="Gambar berikutnya"
+        onclick="heroSlideNext()">&#10095;</button>
+      <div class="hero-slide-dots">
+        @foreach($gambarHero as $index => $gambar)
+          <button type="button" class="hero-slide-dot {{ $index === 0 ? 'active' : '' }}"
+            aria-label="Gambar {{ $index + 1 }}" onclick="heroSlideGo({{ $index }})"></button>
+        @endforeach
+      </div>
+    @endif
+
     <div class="hero-content-wrap">
       <span class="badge-news">{{ $berita->jenis_berita ?? 'Berita' }}</span>
       <h1>{{ $berita->judul }}</h1>
@@ -583,6 +683,32 @@
           }, 5000);
         }
       });
+
+      /* ==========================================
+         SLIDESHOW HERO "DETAIL BERITA"
+         ========================================== */
+      const hero = document.getElementById('heroBerita');
+      if (hero) {
+        const slides = hero.querySelectorAll('.hero-slide');
+        const dots = hero.querySelectorAll('.hero-slide-dot');
+        let heroIndex = 0;
+
+        window.heroSlideGo = function (index) {
+          if (slides.length < 2) return;
+          slides[heroIndex].classList.remove('active');
+          if (dots[heroIndex]) dots[heroIndex].classList.remove('active');
+          heroIndex = (index + slides.length) % slides.length;
+          slides[heroIndex].classList.add('active');
+          if (dots[heroIndex]) dots[heroIndex].classList.add('active');
+        };
+
+        window.heroSlidePrev = function () { window.heroSlideGo(heroIndex - 1); };
+        window.heroSlideNext = function () { window.heroSlideGo(heroIndex + 1); };
+
+        if (slides.length > 1) {
+          setInterval(window.heroSlideNext, 6000);
+        }
+      }
     });
   </script>
 @endsection

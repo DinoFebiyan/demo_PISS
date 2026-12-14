@@ -328,7 +328,7 @@
         function updateFileNameAndPreview(input) {
             const display = document.getElementById('fileNameDisplay');
             const container = document.getElementById('imagePreviewContainer');
-            
+
             if (input.files && input.files.length > 0) {
                 display.textContent = input.files[0].name;
                 display.style.color = "#333";
@@ -336,6 +336,9 @@
 
                 const reader = new FileReader();
                 reader.onload = function(e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.style.cssText = 'position:relative;display:inline-block;';
+
                     const img = document.createElement('img');
                     img.src = e.target.result;
                     img.style.width = '100px';
@@ -343,7 +346,16 @@
                     img.style.objectFit = 'cover';
                     img.style.borderRadius = '50%';
                     img.style.border = '2px dashed #A87C7C';
-                    container.appendChild(img);
+                    wrapper.appendChild(img);
+
+                    window.buatTombolHapusPreview(wrapper, function () {
+                        input.value = '';
+                        container.innerHTML = '';
+                        display.textContent = 'Pilih foto baru...';
+                        display.style.color = '#b0b0b0';
+                    });
+
+                    container.appendChild(wrapper);
                 };
                 reader.readAsDataURL(input.files[0]);
             } else {
