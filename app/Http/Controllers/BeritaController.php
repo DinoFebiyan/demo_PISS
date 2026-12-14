@@ -606,60 +606,55 @@ class BeritaController extends Controller
                 ],
             ];
 
-            // 6. Model Fallback Chain
-            $modelList = [
+            // 6. Daftar Model Fallback Lengkap (Otomatis pindah ke versi lain jika satu versi limit/gangguan)
+        $modelList = [
+            'gemini-3.8-flash',
             'gemini-2.5-flash',
+            'gemini-3.6-flash',
+            'gemini-3.5-flash',
             'gemini-2.5-flash-lite',
-            'gemini-2.0-flash',
-            ];
+            'gemini-3.5-flash-lite',
+            'gemini-2.5-pro',
+        ];
 
-            $hasilGenerasi = null;
-            $errorTerakhir = null;
+        $hasilGenerasi = null;
+        $daftarError = [];
 
-            foreach ($modelList as $model) {
-                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+        foreach ($modelList as $model) {
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
-                $payloadModel = $payload;
-
-                // thinkingConfig hanya didukung seri 2.5; model 2.0-flash akan
-                // menolak parameter ini (400), jadi batasi ke 2.5.
-                if (str_contains($model, '2.5')) {
-                    $payloadModel['generationConfig']['thinkingConfig'] = [
-                        'thinkingBudget' => 0,
-                    ];
-                }
-
-                try {
-                    $response = \Illuminate\Support\Facades\Http::timeout(120)
-                        ->connectTimeout(10)
-                        ->withHeaders(['Content-Type' => 'application/json'])
-                        ->post($url, $payloadModel);
-
-                    if ($response->successful()) {
-                        $data = $response->json();
-                        $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
-
-                        if (!empty($hasilGenerasi)) {
-                            break;
-                        }
-                    } else {
-                        $potonganError = \Illuminate\Support\Str::limit($response->body(), 300);
-                        $errorTerakhir = "Model {$model} error ({$response->status()}): {$potonganError}";
-                        \Illuminate\Support\Facades\Log::warning('Gemini API gagal', [
-                            'model'   => $model,
-                            'status'  => $response->status(),
-                            'message' => $potonganError,
-                        ]);
-                    }
-                } catch (\Throwable $e) {
-                    $errorTerakhir = "Gagal terhubung ke {$model}: [".get_class($e).'] '.$e->getMessage();
-                    \Illuminate\Support\Facades\Log::error('Gemini request exception', [
-                        'model'     => $model,
-                        'exception' => get_class($e),
-                        'message'   => $e->getMessage(),
-                    ]);
-                }
+            $payloadModel = $payload;
+            if (str_contains($model, 'flash')) {
+                $payloadModel['generationConfig']['thinkingConfig'] = [
+                    'thinkingBudget' => 0,
+                ];
             }
+
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(35)
+                    ->connectTimeout(8)
+                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->post($url, $payloadModel);
+
+                if ($response->successful()) {
+                    $data = $response->json();
+                    $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
+
+                    if (!empty($hasilGenerasi)) {
+                        break; // Berhasil, langsung keluar dari loop
+                    }
+                } else {
+                    $potonganError = \Illuminate\Support\Str::limit($response->body(), 180);
+                    $daftarError[] = "{$model} ({$response->status()})";
+                    \Illuminate\Support\Facades\Log::warning("Gemini {$model} gagal ({$response->status()}): {$potonganError}");
+                }
+            } catch (\Throwable $e) {
+                $daftarError[] = "{$model} (Timeout/Koneksi)";
+                \Illuminate\Support\Facades\Log::error("Gagal terhubung ke {$model}: " . $e->getMessage());
+            }
+        }
+
+        $errorTerakhir = implode(', ', $daftarError);
 
             if (empty($hasilGenerasi)) {
                 $errorTerakhir = $errorTerakhir ?: 'Tidak ada respons';
