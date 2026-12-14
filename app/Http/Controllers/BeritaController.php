@@ -374,10 +374,10 @@ class BeritaController extends Controller
             $referensiKonteks = "";
             if ($beritaTerdahulu->isNotEmpty()) {$referensiKonteks .= "\n--- REFERENSI GAYA PENULISAN & ISTILAH BUDAYA SANGGAR TARI JEB ---\n"
                     . "Pelajari contoh berita resmi Sanggar Tari JEB berikut untuk memahami diksi jurnalistik, istilah tari/kostum khas Banyuwangi, dan struktur penyampaian.\n"
-                    . "ATURAN KETAT REFERENSI:\n"
+                    . "ATURAN KETAT REFERENSI BERITA:\n"
                     . "- DILARANG menyalin isi berita lama.\n"
                     . "- DILARANG mengambil nama orang, tanggal, lokasi, atau capaian dari berita lama.\n"
-                    . "- Gunakan HANYA sebagai referensi gaya bahasa dan konteks budaya.\n";
+                    . "- Gunakan HANYA sebagai referensi gaya bahasa dan struktur penyampaian.\n";
 
                 foreach ($beritaTerdahulu as$index => $b) {$isiRingkas = \Illuminate\Support\Str::limit(
                         trim(preg_replace('/\s+/', ' ', strip_tags($b->isi_berita))),
@@ -388,45 +388,38 @@ class BeritaController extends Controller
                         . "Judul: {$b->judul}\n"
                         . "Ringkasan Isi: {$isiRingkas}\n";
                 }
-
-                $referensiKonteks .= "\n--- INSTRUKSI GROUNDING VISUAL ---\n"
-                    . "Setelah memahami gaya bahasa di atas, analisis foto yang baru diunggah sebagai sumber fakta utama.\n"
-                    . "Prioritaskan hanya apa yang terlihat nyata pada foto dan informasi eksplisit dari pengurus. Jangan mengarang nama tokoh, lokasi, waktu, atau penghargaan yang tidak tercantum.\n";
             }
 
             // 1b. Knowledge Base Referensi Tari (konteks visual & budaya multimodal)
             $referensiTari = ReferensiTari::orderBy('nama_tari')->get();
-            $referensiTariTeks = '';
-            $referensiVisualParts = [];
+            $referensiTariTeks = '';$referensiVisualParts = [];
 
-            if ($referensiTari->isNotEmpty()) {
-                $referensiTariTeks .= "\n--- KNOWLEDGE BASE REFERENSI TARI SANGGAR JEB ---\n"
-                    . "Gunakan data berikut sebagai rujukan budaya untuk mengenali dan mendeskripsikan tarian pada foto.\n"
-                    . "ATURAN: Cocokkan foto kegiatan baru dengan referensi yang paling relevan. Jangan memaksakan nama tari jika foto tidak menunjukkan ciri yang sesuai, dan jangan mengarang detail di luar referensi.\n";
+            if ($referensiTari->isNotEmpty()) {$referensiTariTeks .= "\n--- KNOWLEDGE BASE REFERENSI TARI SANGGAR JEB ---\n"
+                    . "Berikut adalah kamus visual dan budaya resmi milik Sanggar Tari JEB:\n"
+                    . "ATURAN IDENTIFIKASI TARIAN (WAJIB DIPATUHI):\n"
+                    . "1. Bandingkan ciri visual pada [FOTO KEGIATAN BARU...] (mahkota/omprog, hiasan bunga/janur/dedaunan, warna & motif busana, selendang/sampur, properti kipas, riasan, dan pose) dengan setiap [GAMBAR REFERENSI VISUAL: ...] serta deskripsi Nama Busana, Gerakan Khas, dan Filosofi di bawah ini.\n"
+                    . "2. APABILA foto kegiatan baru menunjukkan kecocokan visual dengan salah satu tarian dalam daftar referensi, kamu WAJIB menyebutkan nama tarian tersebut secara eksplisit di dalam artikel (contoh: 'Tari Seblang Olehsari' atau 'Tari Jejer Gandrung'), serta memasukkan istilah busana, gerakan khas, dan filosofi budayanya ke dalam narasi berita.\n"
+                    . "3. Hanya jika foto benar-benar bukan pertunjukan/latihan tari (misalnya foto rapat pengurus atau gedung kosong), barulah hindari menyebut nama tarian.\n";
 
-                foreach ($referensiTari as $index => $ref) {
-                    $referensiTariTeks .= "\n=== REFERENSI ".($index + 1).": {$ref->nama_tari} ===\n";
+                foreach ($referensiTari as$index => $ref) {$referensiTariTeks .= "\n=== REFERENSI " . ($index + 1) . ": {$ref->nama_tari} ===\n";
 
-                    if (! empty($ref->nama_busana)) {
-                        $referensiTariTeks .= "Nama Busana: {$ref->nama_busana}\n";
+                    if (!empty($ref->nama_busana)) {$referensiTariTeks .= "Nama Busana: {$ref->nama_busana}\n";
                     }
-                    if (! empty($ref->gerakan_khas)) {
-                        $referensiTariTeks .= "Gerakan Khas: {$ref->gerakan_khas}\n";
+                    if (!empty($ref->gerakan_khas)) {$referensiTariTeks .= "Gerakan Khas: {$ref->gerakan_khas}\n";
                     }
-                    if (! empty($ref->filosofi)) {
+                    if (!empty($ref->filosofi)) {
                         $referensiTariTeks .= "Filosofi: {$ref->filosofi}\n";
                     }
 
-                    if (! empty($ref->gambar_referensi) && Storage::disk('public')->exists($ref->gambar_referensi)) {
+                    if (!empty($ref->gambar_referensi) && Storage::disk('public')->exists($ref->gambar_referensi)) {
                         $fullPath = Storage::disk('public')->path($ref->gambar_referensi);
                         $mime = @mime_content_type($fullPath);
 
-                        if (is_string($mime) && str_starts_with($mime, 'image/')) {
-                            $referensiVisualParts[] = ['text' => "[GAMBAR REFERENSI VISUAL: {$ref->nama_tari}]"];
+                        if (is_string($mime) && str_starts_with($mime, 'image/')) {$referensiVisualParts[] = ['text' => "[GAMBAR REFERENSI VISUAL: {$ref->nama_tari}]"];
                             $referensiVisualParts[] = [
                                 'inline_data' => [
                                     'mime_type' => $mime,
-                                    'data' => base64_encode(file_get_contents($fullPath)),
+                                    'data'      => base64_encode(file_get_contents($fullPath)),
                                 ],
                             ];
                         }
@@ -443,66 +436,70 @@ class BeritaController extends Controller
                 ], 500);
             }
 
-            // 3. Logika Judul yang Konsisten (Selalu Visibel di Editor TinyMCE)
+            // 3. Logika Judul yang Konsisten
             if (!empty($judul)) {$instruksiJudul = "Gunakan judul utama berikut dan tampilkan di bagian paling atas menggunakan tag <h3>{$judul}</h3> diikuti garis pemisah <hr>.";
             } else {
-                $instruksiJudul = "Karena pengurus belum mengisi judul, buatkan 3 rekomendasi judul berita yang menarik dan jurnalistik. Tampilkan secara visibel di bagian paling atas menggunakan format:\n<h3>Rekomendasi Judul</h3>\n<ul>\n<li>Judul alternatif 1</li>\n<li>Judul alternatif 2</li>\n<li>Judul alternatif 3</li>\n</ul>\n<hr>";
+                $instruksiJudul = "Karena pengurus belum mengisi judul, buatkan 3 rekomendasi judul berita yang menarik, jurnalistik, dan memuat nama tarian jika teridentifikasi. Tampilkan di bagian paling atas menggunakan format:\n<h3>Rekomendasi Judul:</h3>\n<ul>\n<li>Judul alternatif 1</li>\n<li>Judul alternatif 2</li>\n<li>Judul alternatif 3</li>\n</ul>\n<hr>";
             }
 
             $instruksiTambahan = "";
             if (!empty($promptUser)) {$instruksiTambahan = "\nCatatan Khusus / Arahan Tambahan dari Pengurus:\n\"{$promptUser}\"\nPastikan seluruh arahan di atas terakomodasi secara akurat dalam artikel.\n";
             }
 
-            // 4. Susun Prompt Final
+            // 4. Susun Prompt Final dengan Few-Shot Structural Scaffolding
             $promptFinal = <<<PROMPT
-            Kamu adalah jurnalis senior untuk Sanggar Seni Jiwa Etnik Blambangan (Sanggar Tari JEB), Banyuwangi. Analisis foto kegiatan yang dilampirkan, lalu susun draf artikel berita yang informatif, natural, dan siap tayang di editor TinyMCE.
+    Kamu adalah jurnalis senior untuk Sanggar Seni Jiwa Etnik Blambangan (Sanggar Tari JEB), Banyuwangi. Analisis foto kegiatan baru yang dilampirkan berdasarkan Knowledge Base Referensi Tari, lalu susun draf artikel berita yang kaya tipografi HTML dan siap tayang di editor TinyMCE.
 
-            Kategori Kegiatan: {$jenis}
-            {$instruksiJudul}
-            {$instruksiTambahan}
-            {$referensiKonteks}
-            {$referensiTariTeks}
+    Kategori Kegiatan: {$jenis}
+    {$instruksiJudul}
+    {$instruksiTambahan}
+    {$referensiKonteks}
+    {$referensiTariTeks}
 
-           Panduan Penulisan sesuai Kategori:
-            - Jika 'Latihan Rutin': fokus pada semangat penari, detail gerakan, dan proses latihan di sanggar.
-            - Jika 'Event / Pentas' atau 'Event': fokus pada kemeriahan acara, kostum/pakaian adat, dan antusiasme penonton.
-            - Jika 'Prestasi': fokus pada rasa bangga, penghargaan, dan kerja keras tim.
-            - Jika 'Pengumuman': fokus pada informasi yang jelas, waktu, tempat, dan ajakan.
+    Panduan Penulisan sesuai Kategori:
+    - Jika 'Latihan Rutin': fokus pada semangat penari, detail olah gerak (wiraga, wirama, wirasa), dan proses latihan di sanggar.
+    - Jika 'Event / Pentas' atau 'Event': fokus pada kemeriahan acara, identifikasi tarian yang dibawakan, detail busana/tata rias adat, dan antusiasme penonton.
+    - Jika 'Prestasi': fokus pada rasa bangga, penghargaan, dan dedikasi tim sanggar.
+    - Jika 'Pengumuman': fokus pada informasi inti yang jelas, waktu, tempat, dan ajakan.
 
-            ATURAN TIPOGRAFI & FORMAT HTML (TINYMCE):
-            1. TAMPILKAN JUDUL REKOMENDASI SECARA VISIEL (bukan di dalam komentar HTML). Gunakan tag <h3> untuk judul utama / rekomendasi judul agar langsung terbaca di editor.
-            2. Gunakan tag tipografi HTML berikut secara proporsional agar artikel terlihat estetik:
-            - <strong>kata/frasa penting</strong> untuk penekanan point utama.
-            - <em>frasa atau istilah asing/daerah</em> (misal nama tarian, istilah gerakan).
-            - <blockquote>...</blockquote> untuk kutipan langsung dari pimpinan sanggar atau tokoh.
-            - <ul><li>...</li></ul> atau <ol><li>...</li></ol> jika ada poin-poin informasi (misal detail acara, jadwal, atau daftar pengisi acara).
-            - Tabel sederhana <table> jika ada data berbentuk rincian jadwal atau susunan acara.
-            3. Seluruh paragraf wajib dibungkus dengan tag <p>.
-            4. Buat narasi artikel secara ringkas dan padat (maksimal 300-400 kata). Pastikan seluruh kalimat dan paragraf ditulis sampai selesai hingga tag penutup </p> tanpa terpotong.
+    ATURAN TIPOGRAFI & FORMAT HTML (TINYMCE):
+    1. Awali artikel dengan blok judul sesuai instruksi di atas (tag <h3> diikuti <hr>).
+    2. Paragraf pembuka WAJIB diawali dengan dateline kota: <p><strong>BANYUWANGI —</strong> ...</p> yang merangkum inti kegiatan (5W+1H) serta nama tarian apabila teridentifikasi dari referensi.
+    3. Gunakan elemen tipografi HTML berikut secara proporsional agar artikel berstruktur jurnalistik:
+    - <strong>kata/frasa penting</strong> untuk penekanan poin utama.
+    - <em>nama tarian atau istilah daerah/kesenian</em> (misalnya <em>Tari Seblang Olehsari</em>, <em>omprog</em>, <em>sampur</em>).
+    - <blockquote>...</blockquote> untuk kutipan bermakna dari pimpinan sanggar mengenai makna budaya/filosofi tarian.
+    - <ul><li><strong>Aspek:</strong> Penjelasan...</li></ul> untuk menjabarkan poin-poin penting pertunjukan (seperti Tarian Utama, Tata Busana & Atribut, dan Nilai Filosofi).
+    - Tabel sederhana <table> (dengan <thead> dan <tbody>) jika terdapat rincian unsur pertunjukan atau susunan informasi yang relevan.
+    4. ATURAN ANTI-HALUSINASI FAKTA: Jangan mengarang nama orang, tanggal spesifik, jam jadwal acara, atau lokasi gedung yang tidak terlihat di foto maupun tidak tertulis pada catatan pengurus.
+    5. Seluruh paragraf wajib dibungkus dengan tag <p>. Buat narasi artikel utuh sepanjang 300–450 kata dan pastikan selesai sempurna hingga tag penutup </p> terakhir tanpa terpotong.
+    6. Keluarkan HANYA kode HTML murni tanpa blok markdown (```html) maupun penjelasan tambahan di luar artikel.
 
-            CONTOH STRUKTUR OUTPUT YANG DIHARAPKAN:
-            <h3>Rekomendasi Judul:</h3>
-            <ul>
-            <li><strong>Judul 1:</strong> Kemeriahan Pentas Seni Sanggar JEB...</li>
-            <li><strong>Judul 2:</strong> Pesona Tari Tradisional di Acara...</li>
-            </ul>
+    CONTOH STRUKTUR OUTPUT YANG DIHARAPKAN:
+    <h3>Rekomendasi Judul:</h3>
+    <ul>
+    <li>Pesona Sakral Tari Seblang Olehsari oleh Penari Sanggar JEB Memukau Penonton</li>
+    <li>Merawat Tradisi Osing, Sanggar Tari JEB Suguhkan Kekhidmatan Tari Seblang Olehsari</li>
+    <li>Keanggunan Busana Adat dan Mahkota Bunga Penari Sanggar JEB dalam Pentas Budaya</li>
+    </ul>
 
-            <hr>
+    <hr>
 
-            <p>Paragraf pembuka berisi informasi <strong>5W+1H</strong> dan konteks budaya <em>tari tradisional</em>...</p>
+    <p><strong>BANYUWANGI —</strong> Sanggar Seni Jiwa Etnik Blambangan (Sanggar Tari JEB) kembali menampilkan dedikasinya dalam merawat warisan budaya masyarakat Osing melalui pementasan <em>Tari Seblang Olehsari</em> yang penuh kekhidmatan. Penampilan para penari muda sanggar berhasil memikat perhatian penonton lewat pembawaan gerak ritual yang anggun dan sarat makna tradisi.</p>
 
-            <blockquote>"Kutipan menarik dari pimpinan sanggar atau penari utama mengenai acara ini..."</blockquote>
+    <blockquote>"Pementasan ini bukan sekadar hiburan visual, melainkan wujud nyata komitmen Sanggar JEB dalam menjaga keaslian ritual dan filosofi seni tradisi Banyuwangi agar terus hidup di tengah generasi muda." — Pimpinan Sanggar Seni JEB.</blockquote>
 
-            <p>Paragraf isi yang menjelaskan jalannya kegiatan secara detail...</p>
+    <p>Kekuatan visual pertunjukan semakin terpancar dari tata busana adat yang dikenakan penari sesuai pakem tradisi. Riasan wajah berpadu harmonis dengan <em>omprog</em> atau mahkota bunga segar warna-warni berhiaskan untaian janur hijau yang menjuntai, dilengkapi kemben adat serta kibasan selendang <em>sampur</em> yang mengikuti alunan gending tradisional.</p>
 
-            <p>Berikut adalah beberapa poin penting kegiatan:</p>
-            <ul>
-            <li><strong>Waktu:</strong> 19.00 WIB - Selesai</li>
-            <li><strong>Lokasi:</strong> Panggung Utama Sanggar JEB</li>
-            </ul>
+    <p>Berikut adalah beberapa poin utama dalam penampilan seni tersebut:</p>
+    <ul>
+    <li><strong>Tarian Utama:</strong> Pementasan <em>Tari Seblang Olehsari</em> dengan pola langkah khas ritual adat yang mengikuti irama gending tradisi.</li>
+    <li><strong>Busana dan Atribut:</strong> Penggunaan mahkota bunga warna-warni beruntaian janur penutup wajah, busana adat Banyuwangi, serta selendang <em>sampur</em>.</li>
+    <li><strong>Filosofi Budaya:</strong> Representasi ungkapan rasa syukur masyarakat Osing serta permohonan keselamatan dan kesuburan bagi lingkungan sekitar.</li>
+    </ul>
 
-            <p>Paragraf penutup yang mengajak pembaca untuk terus mendukung pelestarian budaya...</p>
-         PROMPT;
+    <p>Melalui pementasan ini, Sanggar Tari JEB terus meneguhkan perannya sebagai ruang pembinaan generasi muda untuk mengenal, mempelajari, dan melestarikan kekayaan seni pertunjukan asli Blambangan secara berkelanjutan.</p>
+    PROMPT;
 
             $parts = [
                 ['text' => $promptFinal],
@@ -513,8 +510,8 @@ class BeritaController extends Controller
                 $parts[] = $visualPart;
             }
 
-            if (! empty($referensiVisualParts) && $request->hasFile('foto')) {
-                $parts[] = ['text' => '[FOTO KEGIATAN BARU YANG HARUS DIANALISIS DAN DIBERITANKAN]'];
+            if (!empty($referensiVisualParts) && $request->hasFile('foto')) {
+                $parts[] = ['text' => '[FOTO KEGIATAN BARU YANG HARUS DIANALISIS DAN DIBERITAKAN]'];
             }
 
             // 5b. Encode Gambar Kegiatan Baru ke Multimodal Inline Data
@@ -536,8 +533,11 @@ class BeritaController extends Controller
                     ['parts' => $parts],
                 ],
                 'generationConfig' => [
-                    'temperature'     => 0.55,
-                    'maxOutputTokens' => 8192,
+                    'temperature'     => 0.7,
+                    'maxOutputTokens' => 16384,
+                    'thinkingConfig'  => [
+                        'thinkingBudget' => 0,
+                    ],
                 ],
             ];
 
@@ -593,14 +593,11 @@ class BeritaController extends Controller
             $cleanText = preg_replace('/^```(?:html)?\s*|\s*```$/i', '', trim($hasilGenerasi));
             $content = trim($cleanText);
 
-            // 8. Pisahkan rekomendasi judul dari isi artikel tanpa mengubah prompt.
-            // Prompt tetap meminta model menuliskan blok "Rekomendasi Judul" di atas
-            // artikel; di sini blok tersebut diparsing menjadi array judul lalu
-            // dikeluarkan dari konten agar editor hanya berisi isi berita.
+            // 8. Pisahkan rekomendasi judul dari isi artikel untuk radio button
             $titles = [];
 
             if (empty($judul)
-                && preg_match('/<h[1-6][^>]*>\s*Rekomendasi Judul(?:\s+Berita)?\s*<\/h[1-6]>/i', $content, $headingMatch, PREG_OFFSET_CAPTURE)
+                && preg_match('/<h[1-6][^>]*>\s*Rekomendasi Judul(?:\s+Berita)?\s*:?\s*<\/h[1-6]>/i', $content, $headingMatch, PREG_OFFSET_CAPTURE)
             ) {
                 $headingText = $headingMatch[0][0];
                 $headingPos = $headingMatch[0][1];
@@ -611,22 +608,22 @@ class BeritaController extends Controller
 
                     foreach ($items[1] as $item) {
                         $title = trim(html_entity_decode(strip_tags($item), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                        $title = trim(preg_replace('/^(?:Judul(?:\s+Alternatif)?\s*\d+\s*:\s*|\d+[\.\)]\s*)/i', '', $title));
                         if ($title !== '') {
                             $titles[] = $title;
                         }
                     }
 
-                    // Buang heading + daftar judul + <hr> opsional setelahnya.
+                    // Buang heading + daftar judul + <hr> opsional setelahnya
                     $listEnd = $headingPos + strlen($headingText) + $listMatch[0][1] + strlen($listMatch[0][0]);
                     $before = substr($content, 0, $headingPos);
                     $after = substr($content, $listEnd);
                     $after = preg_replace('/^\s*(?:<hr\s*\/?>)?\s*/i', '', $after, 1);
-                    $content = trim($before.$after);
+                    $content = trim($before . $after);
                 }
             } elseif (empty($judul)
                 && preg_match('/<!--\s*Rekomendasi Judul\s*:?\s*(.*?)-->/is', $content, $commentMatch)
             ) {
-                // Fallback format komentar HTML: <!-- Rekomendasi Judul: ... -->
                 $rawTitles = preg_split('/\r\n|\r|\n|<br\s*\/?>|;|\|/i', $commentMatch[1]);
 
                 foreach ($rawTitles as $rawTitle) {
@@ -640,7 +637,7 @@ class BeritaController extends Controller
                 $content = trim(preg_replace('/<!--\s*Rekomendasi Judul\s*:?\s*.*?-->/is', '', $content, 1));
             }
 
-            // Maksimal 3 judul unik.
+            // Maksimal 3 judul unik
             $titles = array_slice(
                 array_values(array_unique(array_filter($titles, function ($title) {
                     return $title !== '';

@@ -902,7 +902,6 @@
         <div class="profile-text">
           <h3>Jiwa Etnik Blambangan</h3>
           <p>{{ $profil->deskripsi ?? 'Sanggar Seni Jiwa Etnik Blambangan (JEB) adalah pusat seni tari tradisional yang berdedikasi untuk melestarikan kekayaan budaya Banyuwangi.'}}</p>
-          <p>{{ $profil->sejarah ?? 'Kami membina generasi muda untuk mencintai dan menguasai seni tari tradisional, mulai dari tari Gandrung, hingga tari kreasi baru berbasis budaya lokal Blambangan.' }}</p>
         </div>
         <div class="profile-card">
           @if($profil && $profil->fotoPembina && $profil->fotoPembina->path)
