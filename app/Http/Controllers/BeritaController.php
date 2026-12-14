@@ -60,16 +60,17 @@ class BeritaController extends Controller
 
     /**
      * Encode gambar menjadi inline_data Gemini yang ringan.
-     * Diperkecil maksimal 800px (proporsional) dan dikompres JPEG 75.
+     * Diperkecil maksimal 640px (proporsional) dan dikompres JPEG 70
+     * agar payload JSON tetap kecil untuk Render Free Tier.
      */
     private function encodeImageForGemini(string $filePath): ?array
     {
         try {
             $manager = new ImageManager(new Driver);
             $image = $manager->read($filePath);
-            $image->scaleDown(width: 800);
+            $image->scaleDown(width: 640);
 
-            $encoded = $image->toJpeg(75)->toString();
+            $encoded = $image->toJpeg(70)->toString();
 
             if ($encoded === '') {
                 throw new \RuntimeException('Hasil encode gambar kosong');
@@ -570,24 +571,46 @@ class BeritaController extends Controller
                 }
             }
 
+            // Pastikan tidak ada elemen parts yang kosong/tidak valid sebelum dikirim.
+            $parts = array_values(array_filter($parts, function ($part) {
+                if (! is_array($part) || empty($part)) {
+                    return false;
+                }
+
+                if (array_key_exists('text', $part)) {
+                    return is_string($part['text']) && trim($part['text']) !== '';
+                }
+
+                if (array_key_exists('inline_data', $part)) {
+                    return ! empty($part['inline_data']['mime_type'])
+                        && ! empty($part['inline_data']['data']);
+                }
+
+                return false;
+            }));
+
+            if (empty($parts)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada konten yang dapat dikirim ke AI (prompt/gambar kosong).',
+                ], 422);
+            }
+
             $payload = [
                 'contents' => [
                     ['parts' => $parts],
                 ],
                 'generationConfig' => [
                     'temperature'     => 0.7,
-                    'maxOutputTokens' => 16384,
+                    'maxOutputTokens' => 8192,
                 ],
             ];
 
             // 6. Model Fallback Chain
             $modelList = [
             'gemini-2.5-flash',
-            'gemini-2.5-pro',
             'gemini-2.5-flash-lite',
-            'gemini-3.5-flash',
-            'gemini-3.5-flash-lite',
-            'gemini-3.6-flash',
+            'gemini-2.0-flash',
             ];
 
             $hasilGenerasi = null;
@@ -598,7 +621,9 @@ class BeritaController extends Controller
 
                 $payloadModel = $payload;
 
-                if (str_contains($model, 'flash')) {
+                // thinkingConfig hanya didukung seri 2.5; model 2.0-flash akan
+                // menolak parameter ini (400), jadi batasi ke 2.5.
+                if (str_contains($model, '2.5')) {
                     $payloadModel['generationConfig']['thinkingConfig'] = [
                         'thinkingBudget' => 0,
                     ];
@@ -627,17 +652,32 @@ class BeritaController extends Controller
                         ]);
                     }
                 } catch (\Throwable $e) {
-                    $errorTerakhir = "Gagal terhubung ke {$model}: " . $e->getMessage();
-                    \Illuminate\Support\Facades\Log::error($errorTerakhir);
+                    $errorTerakhir = "Gagal terhubung ke {$model}: [".get_class($e).'] '.$e->getMessage();
+                    \Illuminate\Support\Facades\Log::error('Gemini request exception', [
+                        'model'     => $model,
+                        'exception' => get_class($e),
+                        'message'   => $e->getMessage(),
+                    ]);
                 }
             }
 
             if (empty($hasilGenerasi)) {
-                \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model. ' . ($errorTerakhir ?? ''));
+                $errorTerakhir = $errorTerakhir ?: 'Tidak ada respons';
+                \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model. '.$errorTerakhir);
+
+                $errorLower = strtolower($errorTerakhir);
+
+                if (\Illuminate\Support\Str::contains($errorLower, ['429', 'resource_exhausted', 'quota'])) {
+                    $pesanError = 'Kuota API Gemini sedang penuh (Rate Limit), silakan tunggu 1 menit lalu coba lagi.';
+                } elseif (\Illuminate\Support\Str::contains($errorLower, ['400', 'api_key_invalid', '403'])) {
+                    $pesanError = 'Konfigurasi GEMINI_API_KEY tidak valid atau ditolak oleh server Google: '.$errorTerakhir;
+                } else {
+                    $pesanError = 'Gagal menghasilkan draf berita ('.$errorTerakhir.'), silakan coba lagi.';
+                }
 
                 return response()->json([
                     'success' => false,
-                    'message' => 'Gagal menghasilkan draf berita, silakan coba lagi atau tulis berita secara manual',
+                    'message' => $pesanError,
                 ], 503);
             }
 
