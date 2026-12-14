@@ -88,8 +88,8 @@ COPY --from=assets /app/public/build ./public/build
 COPY . .
 
 # Pastikan direktori storage lengkap & izin akses benar
-RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache \
-    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/framework/cache/htmlpurifier storage/logs bootstrap/cache \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/storage/framework/cache/htmlpurifier \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 # Jalankan konfigurasi port dinamis Render ($PORT), storage:link, migrate --seed, dan Apache

@@ -119,11 +119,11 @@ class DatabaseSeeder extends Seeder
         }
 
         // ====================================================================
-        // 3. SEEDER DATA DUMMY (HANYA Dijalankan di Local/Dev)
+        // 3. SEEDER DATA DUMMY (Local & Production/Demo via Render)
         // ====================================================================
-        
-        if ($environment === 'local') {
-            $this->command->info("Environment Local terdeteksi: Melakukan seeding data dummy (Katalog, Berita, Event)...");
+
+        if (app()->environment(['local', 'production'])) {
+            $this->command->info("Environment Local/Production terdeteksi: Melakukan seeding data dummy (Katalog, Berita, Event, Galeri)...");
 
             // SEEDER KATALOG DUMMY
             for ($i = 1; $i <= 10; $i++) {
@@ -186,8 +186,8 @@ class DatabaseSeeder extends Seeder
                 );
             }
         } else {
-            // Jika di Staging atau Production, skip data dummy
-            $this->command->warn("Environment bukan Local: Melewati seeding data dummy untuk menjaga database tetap bersih.");
+            // Jika di Staging atau environment lain, skip data dummy
+            $this->command->warn("Environment bukan Local/Production: Melewati seeding data dummy untuk menjaga database tetap bersih.");
         }
     }
 }

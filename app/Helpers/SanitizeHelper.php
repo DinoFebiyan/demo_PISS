@@ -25,6 +25,14 @@ class SanitizeHelper
             $config->set('URI.DisableExternalResources', false);
             $config->set('URI.DisableResources', false);
 
+            // Arahkan cache serializer ke storage (folder writable),
+            // agar tidak mencoba menulis ke vendor/ yang read-only di Docker.
+            $cachePath = storage_path('framework/cache/htmlpurifier');
+            if (! is_dir($cachePath)) {
+                mkdir($cachePath, 0775, true);
+            }
+            $config->set('Cache.SerializerPath', $cachePath);
+
             self::$purifier = new HTMLPurifier($config);
         }
 

@@ -841,7 +841,7 @@
         }
     </script>
 
-   <script src="https://cdn.tiny.cloud/1/bno1xwfvj9ifgx0new4nfkoog2p1u3wspabzqvi32jmqbwdh/tinymce/8/tinymce.min.js"
+   <script src="https://cdn.tiny.cloud/1/{{ config('services.tinymce.key') }}/tinymce/8/tinymce.min.js"
         referrerpolicy="origin"></script>
 
     <script>

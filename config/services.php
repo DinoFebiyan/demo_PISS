@@ -17,6 +17,10 @@ return [
         'key' => env('GEMINI_API_KEY'),
     ],
 
+    'tinymce' => [
+        'key' => env('TINYMCE_API_KEY', 'no-api-key'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
