@@ -59,6 +59,43 @@ class BeritaController extends Controller
     }
 
     /**
+     * Encode gambar menjadi inline_data Gemini yang ringan.
+     * Diperkecil maksimal 800px (proporsional) dan dikompres JPEG 75.
+     */
+    private function encodeImageForGemini(string $filePath): ?array
+    {
+        try {
+            $manager = new ImageManager(new Driver);
+            $image = $manager->read($filePath);
+            $image->scaleDown(width: 800);
+
+            $encoded = $image->toJpeg(75)->toString();
+
+            if ($encoded === '') {
+                throw new \RuntimeException('Hasil encode gambar kosong');
+            }
+
+            return [
+                'mime_type' => 'image/jpeg',
+                'data'      => base64_encode($encoded),
+            ];
+        } catch (\Throwable $e) {
+            $contents = @file_get_contents($filePath);
+
+            if ($contents === false || $contents === '') {
+                return null;
+            }
+
+            $mime = @mime_content_type($filePath);
+
+            return [
+                'mime_type' => is_string($mime) && str_starts_with($mime, 'image/') ? $mime : 'image/jpeg',
+                'data'      => base64_encode($contents),
+            ];
+        }
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
@@ -413,13 +450,14 @@ class BeritaController extends Controller
 
                     if (!empty($ref->gambar_referensi) && Storage::disk('public')->exists($ref->gambar_referensi)) {
                         $fullPath = Storage::disk('public')->path($ref->gambar_referensi);
-                        $mime = @mime_content_type($fullPath);
+                        $encodedReferensi = $this->encodeImageForGemini($fullPath);
 
-                        if (is_string($mime) && str_starts_with($mime, 'image/')) {$referensiVisualParts[] = ['text' => "[GAMBAR REFERENSI VISUAL: {$ref->nama_tari}]"];
+                        if ($encodedReferensi !== null) {
+                            $referensiVisualParts[] = ['text' => "[GAMBAR REFERENSI VISUAL: {$ref->nama_tari}]"];
                             $referensiVisualParts[] = [
                                 'inline_data' => [
-                                    'mime_type' => $mime,
-                                    'data'      => base64_encode(file_get_contents($fullPath)),
+                                    'mime_type' => $encodedReferensi['mime_type'],
+                                    'data'      => $encodedReferensi['data'],
                                 ],
                             ];
                         }
@@ -518,12 +556,16 @@ class BeritaController extends Controller
             if ($request->hasFile('foto')) {
                 foreach ($request->file('foto') as $file) {
                     if ($file->isValid()) {
-                        $parts[] = [
-                            'inline_data' => [
-                                'mime_type' => $file->getMimeType(),
-                                'data'      => base64_encode(file_get_contents($file->getRealPath())),
-                            ],
-                        ];
+                        $encodedFoto = $this->encodeImageForGemini($file->getRealPath());
+
+                        if ($encodedFoto !== null) {
+                            $parts[] = [
+                                'inline_data' => [
+                                    'mime_type' => $encodedFoto['mime_type'],
+                                    'data'      => $encodedFoto['data'],
+                                ],
+                            ];
+                        }
                     }
                 }
             }
@@ -535,9 +577,6 @@ class BeritaController extends Controller
                 'generationConfig' => [
                     'temperature'     => 0.7,
                     'maxOutputTokens' => 16384,
-                    'thinkingConfig'  => [
-                        'thinkingBudget' => 0,
-                    ],
                 ],
             ];
 
@@ -557,11 +596,19 @@ class BeritaController extends Controller
             foreach ($modelList as $model) {
                 $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
+                $payloadModel = $payload;
+
+                if (str_contains($model, 'flash')) {
+                    $payloadModel['generationConfig']['thinkingConfig'] = [
+                        'thinkingBudget' => 0,
+                    ];
+                }
+
                 try {
                     $response = \Illuminate\Support\Facades\Http::timeout(120)
                         ->connectTimeout(10)
                         ->withHeaders(['Content-Type' => 'application/json'])
-                        ->post($url, $payload);
+                        ->post($url, $payloadModel);
 
                     if ($response->successful()) {
                         $data = $response->json();
@@ -571,8 +618,13 @@ class BeritaController extends Controller
                             break;
                         }
                     } else {
-                        $errorTerakhir = "Model {$model} error ({$response->status()}): " . $response->body();
-                        \Illuminate\Support\Facades\Log::warning($errorTerakhir);
+                        $potonganError = \Illuminate\Support\Str::limit($response->body(), 300);
+                        $errorTerakhir = "Model {$model} error ({$response->status()}): {$potonganError}";
+                        \Illuminate\Support\Facades\Log::warning('Gemini API gagal', [
+                            'model'   => $model,
+                            'status'  => $response->status(),
+                            'message' => $potonganError,
+                        ]);
                     }
                 } catch (\Throwable $e) {
                     $errorTerakhir = "Gagal terhubung ke {$model}: " . $e->getMessage();
