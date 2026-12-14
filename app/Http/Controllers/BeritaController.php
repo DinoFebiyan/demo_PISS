@@ -328,233 +328,273 @@ class BeritaController extends Controller
     }
 
     public function generateAiBerita(Request $request)
-{
-    set_time_limit(180);
-    try {
-        // 1. Validasi input
-        $request->validate([
-            'judul'        => 'nullable|string|max:255',
-            'jenis_berita' => 'nullable|string',
-            'prompt'       => 'nullable|string',
-            // PERBAIKAN (TC-AI-001): foto sekarang WAJIB (sebelumnya nullable, sehingga request tanpa foto tetap dikirim ke Gemini)
-            'foto'         => 'required|array|min:1',
-            'foto.*'       => 'image|mimes:jpeg,png,jpg|max:2048',
-        // PERBAIKAN (TC-AI-001): pesan validasi bahasa Indonesia sesuai test case
-        ], [
-            'foto.required' => 'Foto berita wajib diunggah',
-            'foto.array'    => 'Foto berita wajib diunggah',
-            'foto.min'      => 'Foto berita wajib diunggah',
-            'foto.*.image'  => 'Format atau ukuran foto tidak sesuai',
-            'foto.*.mimes'  => 'Format atau ukuran foto tidak sesuai',
-            'foto.*.max'    => 'Format atau ukuran foto tidak sesuai',
-        ]);
+    {
+        set_time_limit(180);
 
-        $judul      = trim($request->input('judul', ''));
-        $jenis      = $request->input('jenis_berita') ?: 'Event / Pentas';
-        $promptUser = trim($request->input('prompt', ''));
-        $beritaTerdahulu = Berita::where('status', 'tayang')
-            ->latest()
-            ->take(5)
-            ->get(['judul', 'isi_berita']);
+        try {
+            $request->validate([
+                'judul'        => 'nullable|string|max:255',
+                'jenis_berita' => 'nullable|string|max:100',
+                'prompt'       => 'nullable|string|max:1000',
+                'foto'         => 'required|array|min:1|max:5',
+                'foto.*'       => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+            ], [
+                'foto.required' => 'Foto berita wajib diunggah',
+                'foto.array'    => 'Foto berita wajib diunggah',
+                'foto.min'      => 'Foto berita wajib diunggah',
+                'foto.max'      => 'Maksimal 5 foto yang dapat dianalisis sekaligus',
+                'foto.*.image'  => 'Format foto tidak sesuai',
+                'foto.*.mimes'  => 'Format foto harus JPEG, PNG, JPG, atau WEBP',
+                'foto.*.max'    => 'Foto berita maksimal 2 MB per file',
+            ]);
 
-        $referensiKonteks = "";
-        if ($beritaTerdahulu->isNotEmpty()) {
-            $referensiKonteks .= "\n--- REFERENSI BERITA & GAYA PENULISAN UTUH DARI WEBSITE SAYA ---\n";
-            foreach ($beritaTerdahulu as $index => $b) {
-                // Ambil isi berita utuh (hanya dibersihkan dari tag HTML agar format prompt rapi)
-                $isiUtuh = strip_tags($b->isi_berita);
-                
-                $referensiKonteks .= "Contoh " . ($index + 1) . ":\n";
-                $referensiKonteks .= "Judul: {$b->judul}\n";
-                $referensiKonteks .= "Isi Lengkap:\n{$isiUtuh}\n\n";
+            $judul      = trim($request->input('judul', ''));
+            $jenis      = trim($request->input('jenis_berita') ?: 'Event / Pentas');
+            $promptUser = trim($request->input('prompt', ''));
+
+            // 1. Category-Aware Context Retrieval (Prioritaskan kategori serupa, lalu fallback terbaru)
+            $beritaSejenis = Berita::where('status', 'tayang')
+                ->where('jenis_berita', $jenis)
+                ->latest()
+                ->take(4)
+                ->get();
+
+            $beritaTerdahulu =$beritaSejenis;
+
+            if ($beritaTerdahulu->count() < 4) {$sisa = 4 - $beritaTerdahulu->count();$beritaTambahan = Berita::where('status', 'tayang')
+                    ->whereNotIn('id', $beritaTerdahulu->pluck('id'))
+                    ->latest()
+                    ->take($sisa)
+                    ->get();
+
+                $beritaTerdahulu = $beritaTerdahulu->concat($beritaTambahan);
             }
-            $referensiKonteks .= "Pelajari gaya penulisan, alur cerita, pemilihan kata, dan struktur khas dari contoh-contoh berita utuh di atas agar berita baru ini terpersonalisasi sesuai karakter Sanggar Tari.\n";
-        }
 
-        // 2. Ambil API Key
-        $apiKey = config('services.gemini.key');
-        if (empty($apiKey)) {
+            $referensiKonteks = "";
+            if ($beritaTerdahulu->isNotEmpty()) {$referensiKonteks .= "\n--- REFERENSI GAYA PENULISAN & ISTILAH BUDAYA SANGGAR TARI JEB ---\n"
+                    . "Pelajari contoh berita resmi Sanggar Tari JEB berikut untuk memahami diksi jurnalistik, istilah tari/kostum khas Banyuwangi, dan struktur penyampaian.\n"
+                    . "ATURAN KETAT REFERENSI:\n"
+                    . "- DILARANG menyalin isi berita lama.\n"
+                    . "- DILARANG mengambil nama orang, tanggal, lokasi, atau capaian dari berita lama.\n"
+                    . "- Gunakan HANYA sebagai referensi gaya bahasa dan konteks budaya.\n";
+
+                foreach ($beritaTerdahulu as$index => $b) {$isiRingkas = \Illuminate\Support\Str::limit(
+                        trim(preg_replace('/\s+/', ' ', strip_tags($b->isi_berita))),
+                        600
+                    );
+
+                    $referensiKonteks .= "\n=== CONTOH " . ($index + 1) . " ({$b->jenis_berita}) ===\n"
+                        . "Judul: {$b->judul}\n"
+                        . "Ringkasan Isi: {$isiRingkas}\n";
+                }
+
+                $referensiKonteks .= "\n--- INSTRUKSI GROUNDING VISUAL ---\n"
+                    . "Setelah memahami gaya bahasa di atas, analisis foto yang baru diunggah sebagai sumber fakta utama.\n"
+                    . "Prioritaskan hanya apa yang terlihat nyata pada foto dan informasi eksplisit dari pengurus. Jangan mengarang nama tokoh, lokasi, waktu, atau penghargaan yang tidak tercantum.\n";
+            }
+
+            // 2. Ambil & Validasi API Key Gemini
+            $apiKey = config('services.gemini.key');
+            if (empty($apiKey)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'GEMINI_API_KEY belum dikonfigurasi di environment server',
+                ], 500);
+            }
+
+            // 3. Logika Judul yang Konsisten (Selalu Visibel di Editor TinyMCE)
+            if (!empty($judul)) {$instruksiJudul = "Gunakan judul utama berikut dan tampilkan di bagian paling atas menggunakan tag <h3>{$judul}</h3> diikuti garis pemisah <hr>.";
+            } else {
+                $instruksiJudul = "Karena pengurus belum mengisi judul, buatkan 3 rekomendasi judul berita yang menarik dan jurnalistik. Tampilkan secara visibel di bagian paling atas menggunakan format:\n<h3>Rekomendasi Judul</h3>\n<ul>\n<li>Judul alternatif 1</li>\n<li>Judul alternatif 2</li>\n<li>Judul alternatif 3</li>\n</ul>\n<hr>";
+            }
+
+            $instruksiTambahan = "";
+            if (!empty($promptUser)) {$instruksiTambahan = "\nCatatan Khusus / Arahan Tambahan dari Pengurus:\n\"{$promptUser}\"\nPastikan seluruh arahan di atas terakomodasi secara akurat dalam artikel.\n";
+            }
+
+            // 4. Susun Prompt Final
+            $promptFinal = <<<PROMPT
+            Kamu adalah jurnalis senior untuk Sanggar Seni Jiwa Etnik Blambangan (Sanggar Tari JEB), Banyuwangi. Analisis foto kegiatan yang dilampirkan, lalu susun draf artikel berita yang informatif, natural, dan siap tayang di editor TinyMCE.
+
+            Kategori Kegiatan: {$jenis}
+            {$instruksiJudul}
+            {$instruksiTambahan}
+            {$referensiKonteks}
+
+            Panduan Fokus Penulisan Berdasarkan Kategori:
+            - 'Latihan Rutin': soroti kedisiplinan penari, detail olah gerak/wiraga-wirama-wirasa, dan suasana pembinaan di sanggar.
+            - 'Event / Pentas' atau 'Event': soroti kemeriahan pementasan, detail busana/tata rias adat, iringan musik tradisi, dan antusiasme penonton.
+            - 'Prestasi': soroti apresiasi atas dedikasi tim, proses latihan di balik capaian, dan dampak positif bagi pelestarian seni daerah.
+            - 'Pengumuman': sampaikan informasi inti secara lugas, terstruktur, jelas waktu/tempatnya (jika disebutkan), dan persuasif.
+
+            ATURAN TIPOGRAFI & STRUKTUR HTML (TINYMCE):
+            1. Awali output sesuai instruksi bagian judul di atas (menggunakan tag <h3> dan <hr>).
+            2. Bungkus setiap paragraf narasi menggunakan tag <p>...</p>.
+            3. Gunakan elemen HTML berikut secara proporsional bila relevan dengan isi berita:
+            - <strong>...</strong> untuk penekanan poin penting.
+            - <em>...</em> untuk istilah daerah/kesenian (misalnya nama tarian, gending, atau properti adat).
+            - <blockquote>...</blockquote> hanya jika ada kutipan langsung yang diberikan di catatan pengurus.
+            - <ul><li>...</li></ul> atau <ol><li>...</li></ol> jika memuat rincian poin kegiatan atau susunan acara.
+            4. Panjang artikel ideal antara 250–450 kata, padat, mengalir, dan wajib ditutup sempurna hingga tag </p> terakhir.
+            5. Keluarkan HANYA kode HTML murni tanpa blok markdown (```html) maupun kalimat pengantar/penutup di luar artikel.
+            PROMPT;
+
+            $parts = [
+                ['text' => $promptFinal],
+            ];
+
+            // 5. Encode Gambar ke Multimodal Inline Data
+            if ($request->hasFile('foto')) {
+                foreach ($request->file('foto') as $file) {
+                    if ($file->isValid()) {
+                        $parts[] = [
+                            'inline_data' => [
+                                'mime_type' => $file->getMimeType(),
+                                'data'      => base64_encode(file_get_contents($file->getRealPath())),
+                            ],
+                        ];
+                    }
+                }
+            }
+
+            $payload = [
+                'contents' => [
+                    ['parts' => $parts],
+                ],
+                'generationConfig' => [
+                    'temperature'     => 0.55,
+                    'maxOutputTokens' => 8192,
+                ],
+            ];
+
+            // 6. Model Fallback Chain
+            $modelList = [
+            'gemini-2.5-flash',
+            'gemini-2.5-pro',
+            'gemini-2.5-flash-lite',
+            'gemini-3.5-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.6-flash',
+            ];
+
+            $hasilGenerasi = null;
+            $errorTerakhir = null;
+
+            foreach ($modelList as $model) {
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+
+                try {
+                    $response = \Illuminate\Support\Facades\Http::timeout(120)
+                        ->connectTimeout(10)
+                        ->withHeaders(['Content-Type' => 'application/json'])
+                        ->post($url, $payload);
+
+                    if ($response->successful()) {
+                        $data = $response->json();
+                        $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
+
+                        if (!empty($hasilGenerasi)) {
+                            break;
+                        }
+                    } else {
+                        $errorTerakhir = "Model {$model} error ({$response->status()}): " . $response->body();
+                        \Illuminate\Support\Facades\Log::warning($errorTerakhir);
+                    }
+                } catch (\Throwable $e) {
+                    $errorTerakhir = "Gagal terhubung ke {$model}: " . $e->getMessage();
+                    \Illuminate\Support\Facades\Log::error($errorTerakhir);
+                }
+            }
+
+            if (empty($hasilGenerasi)) {
+                \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model. ' . ($errorTerakhir ?? ''));
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menghasilkan draf berita, silakan coba lagi atau tulis berita secara manual',
+                ], 503);
+            }
+
+            // 7. Bersihkan Sisa Wrapper Markdown Jika Masih Muncul
+            $cleanText = preg_replace('/^```(?:html)?\s*|\s*```$/i', '', trim($hasilGenerasi));
+            $content = trim($cleanText);
+
+            // 8. Pisahkan rekomendasi judul dari isi artikel tanpa mengubah prompt.
+            // Prompt tetap meminta model menuliskan blok "Rekomendasi Judul" di atas
+            // artikel; di sini blok tersebut diparsing menjadi array judul lalu
+            // dikeluarkan dari konten agar editor hanya berisi isi berita.
+            $titles = [];
+
+            if (empty($judul)
+                && preg_match('/<h[1-6][^>]*>\s*Rekomendasi Judul(?:\s+Berita)?\s*<\/h[1-6]>/i', $content, $headingMatch, PREG_OFFSET_CAPTURE)
+            ) {
+                $headingText = $headingMatch[0][0];
+                $headingPos = $headingMatch[0][1];
+                $afterHeading = substr($content, $headingPos + strlen($headingText));
+
+                if (preg_match('/<(ul|ol)[^>]*>.*?<\/\1>/is', $afterHeading, $listMatch, PREG_OFFSET_CAPTURE)) {
+                    preg_match_all('/<li[^>]*>(.*?)<\/li>/is', $listMatch[0][0], $items);
+
+                    foreach ($items[1] as $item) {
+                        $title = trim(html_entity_decode(strip_tags($item), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                        if ($title !== '') {
+                            $titles[] = $title;
+                        }
+                    }
+
+                    // Buang heading + daftar judul + <hr> opsional setelahnya.
+                    $listEnd = $headingPos + strlen($headingText) + $listMatch[0][1] + strlen($listMatch[0][0]);
+                    $before = substr($content, 0, $headingPos);
+                    $after = substr($content, $listEnd);
+                    $after = preg_replace('/^\s*(?:<hr\s*\/?>)?\s*/i', '', $after, 1);
+                    $content = trim($before.$after);
+                }
+            } elseif (empty($judul)
+                && preg_match('/<!--\s*Rekomendasi Judul\s*:?\s*(.*?)-->/is', $content, $commentMatch)
+            ) {
+                // Fallback format komentar HTML: <!-- Rekomendasi Judul: ... -->
+                $rawTitles = preg_split('/\r\n|\r|\n|<br\s*\/?>|;|\|/i', $commentMatch[1]);
+
+                foreach ($rawTitles as $rawTitle) {
+                    $title = trim(html_entity_decode(strip_tags($rawTitle), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                    $title = trim(preg_replace('/^\s*(?:\d+[\.\)]|[-*])\s*/', '', $title));
+                    if ($title !== '') {
+                        $titles[] = $title;
+                    }
+                }
+
+                $content = trim(preg_replace('/<!--\s*Rekomendasi Judul\s*:?\s*.*?-->/is', '', $content, 1));
+            }
+
+            // Maksimal 3 judul unik.
+            $titles = array_slice(
+                array_values(array_unique(array_filter($titles, function ($title) {
+                    return $title !== '';
+                }))),
+                0,
+                3
+            );
+
+            return response()->json([
+                'success' => true,
+                'titles'  => $titles,
+                'content' => $content,
+            ]);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'GEMINI_API_KEY belum dikonfigurasi di file .env',
+                'message' => $e->validator->errors()->first() ?: 'Input tidak valid',
+            ], 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gemini Generate Error: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan pada server, silakan coba lagi atau tulis berita secara manual',
             ], 500);
         }
-
-        // 3. Susun Logika Judul & Prompt Tambahan
-        if (!empty($judul)) {
-            $instruksiJudul = "Gunakan judul berikut sebagai judul utama: '{$judul}'. Tuliskan judul ini dalam komentar HTML <!-- Judul Utama: {$judul} -->.";
-        } else {
-            $instruksiJudul = "Berikan 3 rekomendasi judul berita yang menarik. Tuliskan ketiga rekomendasi judul ini DALAM KOMENTAR HTML <!-- Rekomendasi Judul:\n1. ...\n2. ...\n3. ...\n-->.";
-        }
-
-        $instruksiTambahan = "";
-        if (!empty($promptUser)) {
-            $instruksiTambahan = "\nCatatan Perbaikan/Permintaan Tambahan dari Pengurus:\n\"{$promptUser}\"\nHarap sesuaikan narasi berita dengan memperhatikan permintaan tambahan di atas.";
-        }
-
-        // 4. Susun Prompt Final (Diperbarui untuk Tipografi TinyMCE & Output Judul)
-$promptFinal = <<<PROMPT
-Kamu adalah seorang jurnalis senior untuk Sanggar Tari JEB. Analisis gambar yang diberikan (jika ada), lalu buatkan draf artikel berita yang menarik dan kaya akan tipografi HTML.
-
-Konteks/Kategori Kegiatan: {$jenis}
-{$instruksiJudul}
-{$instruksiTambahan}
-{$referensiKonteks}
-
-Panduan Penulisan sesuai Kategori:
-- Jika 'Latihan Rutin': fokus pada semangat penari, detail gerakan, dan proses latihan di sanggar.
-- Jika 'Event / Pentas' atau 'Event': fokus pada kemeriahan acara, kostum/pakaian adat, dan antusiasme penonton.
-- Jika 'Prestasi': fokus pada rasa bangga, penghargaan, dan kerja keras tim.
-- Jika 'Pengumuman': fokus pada informasi yang jelas, waktu, tempat, dan ajakan.
-
-ATURAN TIPOGRAFI & FORMAT HTML (TINYMCE):
-1. TAMPILKAN JUDUL REKOMENDASI SECARA VISIEL (bukan di dalam komentar HTML). Gunakan tag <h3> untuk judul utama / rekomendasi judul agar langsung terbaca di editor.
-2. Gunakan tag tipografi HTML berikut secara proporsional agar artikel terlihat estetik:
-   - <strong>kata/frasa penting</strong> untuk penekanan point utama.
-   - <em>frasa atau istilah asing/daerah</em> (misal nama tarian, istilah gerakan).
-   - <blockquote>...</blockquote> untuk kutipan langsung dari pimpinan sanggar atau tokoh.
-   - <ul><li>...</li></ul> atau <ol><li>...</li></ol> jika ada poin-poin informasi (misal detail acara, jadwal, atau daftar pengisi acara).
-   - Tabel sederhana <table> jika ada data berbentuk rincian jadwal atau susunan acara.
-3. Seluruh paragraf wajib dibungkus dengan tag <p>.
-4. Buat narasi artikel secara ringkas dan padat (maksimal 300-400 kata). Pastikan seluruh kalimat dan paragraf ditulis sampai selesai hingga tag penutup </p> tanpa terpotong.
-
-CONTOH STRUKTUR OUTPUT YANG DIHARAPKAN:
-<h3>Rekomendasi Judul:</h3>
-<ul>
-  <li><strong>Judul 1:</strong> Kemeriahan Pentas Seni Sanggar JEB...</li>
-  <li><strong>Judul 2:</strong> Pesona Tari Tradisional di Acara...</li>
-</ul>
-
-<hr>
-
-<p>Paragraf pembuka berisi informasi <strong>5W+1H</strong> dan konteks budaya <em>tari tradisional</em>...</p>
-
-<blockquote>"Kutipan menarik dari pimpinan sanggar atau penari utama mengenai acara ini..."</blockquote>
-
-<p>Paragraf isi yang menjelaskan jalannya kegiatan secara detail...</p>
-
-<p>Berikut adalah beberapa poin penting kegiatan:</p>
-<ul>
-  <li><strong>Waktu:</strong> 19.00 WIB - Selesai</li>
-  <li><strong>Lokasi:</strong> Panggung Utama Sanggar JEB</li>
-</ul>
-
-<p>Paragraf penutup yang mengajak pembaca untuk terus mendukung pelestarian budaya...</p>
-PROMPT;
-
-// \Illuminate\Support\Facades\Log::info("=== PROMPT GEMINI LENGKAP ===");
-// \Illuminate\Support\Facades\Log::info($promptFinal);
-// \Illuminate\Support\Facades\Log::info("=============================");
-
-        // 5. Susun Array 'parts' (Teks + Multiple Gambar)
-        $parts = [
-            ['text' => $promptFinal]
-        ];
-
-        // Process gambar yang diunggah
-        if ($request->hasFile('foto')) {
-            foreach ($request->file('foto') as $file) {
-                if ($file->isValid()) {
-                    $mimeType = $file->getMimeType();
-                    $base64Data = base64_encode(file_get_contents($file->getRealPath()));
-                    
-                    $parts[] = [
-                        'inline_data' => [
-                            'mime_type' => $mimeType,
-                            'data'      => $base64Data
-                        ]
-                    ];
-                }
-            }
-        }
-
-        $payload = [
-            'contents' => [
-                ['parts' => $parts]
-            ],
-            'generationConfig' => [
-                'temperature'     => 0.7,
-                'maxOutputTokens' => 16384,
-            ],
-        ];
-
-        // 6. Daftar Model Fallback (Gunakan model yang resmi rilis)
-        $modelList = [
-        'gemini-2.5-flash',
-        'gemini-2.5-pro',
-        'gemini-2.5-flash-lite',
-        'gemini-3.5-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-3.6-flash',
-        ];
-
-        $hasilGenerasi = null;
-        $errorTerakhir = null;
-
-        foreach ($modelList as $model) {
-            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-
-            // TAMBAHKAN TRY-CATCH DI DALAM LOOP
-            try {
-                $response = \Illuminate\Support\Facades\Http::timeout(120)
-                    ->connectTimeout(10)
-                    ->withHeaders(['Content-Type' => 'application/json'])
-                    ->post($url, $payload);
-
-                if ($response->successful()) {
-                    $data = $response->json();
-                    $hasilGenerasi = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
-
-                    if (!empty($hasilGenerasi)) {
-                        break; // Jika sukses, keluar dari loop
-                    }
-                } else {
-                    $errorTerakhir = "Model {$model} error: " . $response->body();
-                    \Illuminate\Support\Facades\Log::warning("Gemini {$model} gagal: " . $response->body());
-                }
-            } catch (\Exception $e) {
-                // Tangkap error cURL / Timeout di sini agar loop bisa lanjut ke model berikutnya
-                $errorTerakhir = "Gagal terhubung ke {$model}: " . $e->getMessage();
-                \Illuminate\Support\Facades\Log::error($errorTerakhir);
-            }
-        }
-
-        if (empty($hasilGenerasi)) {
-            // PERBAIKAN (TC-AI-003): detail error API hanya dicatat di log, tidak dikirim ke browser
-            \Illuminate\Support\Facades\Log::error('Gemini gagal pada semua model. ' . ($errorTerakhir ?? ''));
-
-            return response()->json([
-                'success' => false,
-                // PERBAIKAN (TC-AI-003): pesan informatif sesuai test case, status diganti dari 500 menjadi 503
-                'message' => 'Gagal menghasilkan draft, silakan coba lagi atau tulis berita secara manual',
-            ], 503);
-        }
-
-        // 7. Clean Output
-        $cleanText = trim($hasilGenerasi);
-        $cleanText = str_replace(['```html', '```'], '', $cleanText);
-
-        return response()->json([
-            'success' => true,
-            'content' => trim($cleanText),
-        ]);
-
-    } catch (\Illuminate\Validation\ValidationException $e) {
-        return response()->json([
-            'success' => false,
-            // PERBAIKAN (TC-AI-001): tampilkan pesan validasi pertama saja (sebelumnya 'Input tidak valid: ' + pesan Inggris Laravel)
-            'message' => $e->validator->errors()->first() ?: 'Input tidak valid',
-        ], 422);
-    } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\Log::error('Gemini Generate Error: ' . $e->getMessage());
-
-        return response()->json([
-            'success' => false,
-            // PERBAIKAN (keamanan): pesan exception tidak lagi dikirim ke browser, cukup tercatat di log
-            'message' => 'Terjadi kesalahan pada server, silakan coba lagi atau tulis berita secara manual',
-        ], 500);
     }
-}
 
     /**
      * Remove the specified resource from storage.

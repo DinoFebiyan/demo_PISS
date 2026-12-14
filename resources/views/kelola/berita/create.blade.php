@@ -269,6 +269,62 @@
         }
 
         /* ==========================================
+           ✅ REKOMENDASI JUDUL (RADIO)
+           ========================================== */
+        .judul-rekomendasi-container {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border: 1px solid #EAD7D7;
+            border-radius: 10px;
+            background: #FFF9F9;
+        }
+
+        .judul-rekomendasi-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #5b3b3b;
+            margin-bottom: 8px;
+        }
+
+        .judul-rekomendasi-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .judul-rekomendasi-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px 10px;
+            border: 1px solid #EAD7D7;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #333;
+            line-height: 1.4;
+            transition: all 0.2s ease;
+        }
+
+        .judul-rekomendasi-option:hover {
+            border-color: #D4A017;
+            background: #FEF9E7;
+        }
+
+        .judul-rekomendasi-option input[type="radio"] {
+            margin-top: 2px;
+            accent-color: #C0392B;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .judul-rekomendasi-option input[type="radio"]:checked + span {
+            font-weight: 600;
+            color: #C0392B;
+        }
+
+        /* ==========================================
            ✅ FIX: TINYMCE RESPONSIVE
            ========================================== */
         .tox-tinymce {
@@ -415,6 +471,12 @@
                     <label>Judul Berita</label>
                     <input type="text" name="judul" id="judul_berita" value="{{ old('judul_berita') }}"
                         placeholder="Masukkan judul berita..." required>
+                    <div id="judul-rekomendasi-container" class="judul-rekomendasi-container" style="display: none;">
+                        <div class="judul-rekomendasi-label">
+                            <i class="fas fa-wand-magic-sparkles"></i> Pilih rekomendasi judul:
+                        </div>
+                        <div id="judul-rekomendasi-options" class="judul-rekomendasi-options"></div>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -946,10 +1008,57 @@
             const promptContainer = document.getElementById('prompt-extra-container');
             const fileInput = document.getElementById('foto');
             const btnText = document.getElementById('btn-text');
+            const judulInput = document.getElementById('judul_berita');
+            const rekomendasiContainer = document.getElementById('judul-rekomendasi-container');
+            const rekomendasiOptions = document.getElementById('judul-rekomendasi-options');
 
             if (!btnGenerate) return;
 
             const API_URL = '{{ route("generate.ai.berita") }}';
+
+            function renderJudulRekomendasi(titles) {
+                if (!rekomendasiContainer || !rekomendasiOptions) return;
+
+                rekomendasiOptions.innerHTML = '';
+
+                if (!Array.isArray(titles) || titles.length === 0) {
+                    rekomendasiContainer.style.display = 'none';
+                    return;
+                }
+
+                titles.forEach(function (title, index) {
+                    const label = document.createElement('label');
+                    label.className = 'judul-rekomendasi-option';
+
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'judul_rekomendasi';
+                    radio.value = title;
+                    radio.checked = index === 0;
+
+                    radio.addEventListener('change', function () {
+                        if (judulInput) {
+                            judulInput.value = title;
+                            judulInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                    });
+
+                    const span = document.createElement('span');
+                    span.textContent = title;
+
+                    label.appendChild(radio);
+                    label.appendChild(span);
+                    rekomendasiOptions.appendChild(label);
+                });
+
+                rekomendasiContainer.style.display = 'block';
+
+                // Otomatis pilih opsi pertama dan isi input judul.
+                if (judulInput && titles[0]) {
+                    judulInput.value = titles[0];
+                    judulInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
 
             btnGenerate.addEventListener('click', async function () {
                 if (window._uploadProcessing) {
@@ -1007,6 +1116,8 @@
                     if (!data.success || !data.content) {
                         throw new Error(data.message || 'Gagal generate dari server.');
                     }
+
+                    renderJudulRekomendasi(data.titles);
 
                     if (window.tinymce && tinymce.get('isi_berita_editor')) {
                         tinymce.get('isi_berita_editor').setContent(data.content);
