@@ -10,6 +10,7 @@ class ReferensiTari extends Model
 
     protected $fillable = [
         'nama_tari',
+        'kategori',
         'gambar_referensi',
         'nama_busana',
         'gerakan_khas',

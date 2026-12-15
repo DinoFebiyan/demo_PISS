@@ -168,6 +168,113 @@
         }
 
         /* ==========================================
+           ✅ AI GENERATE (Katalog)
+           ========================================== */
+        .ai-generate-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+            width: 100%;
+            align-items: flex-end;
+        }
+
+        .prompt-input {
+            padding: 10px 20px;
+            border: 1px solid #D4A017;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            width: 100%;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #fff;
+            box-sizing: border-box;
+            align-self: stretch;
+        }
+
+        .prompt-input:focus {
+            border-color: #B08A2D;
+            box-shadow: 0 0 0 2px rgba(212, 160, 23, 0.2);
+        }
+
+        .btn-generate-ai {
+            background: #FEF9E7;
+            border: 1px dashed #D4A017;
+            color: #B08A2D;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            width: auto;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn-generate-ai:hover {
+            background: #E4C15A;
+            color: #fff;
+            border-style: solid;
+        }
+
+        .btn-generate-ai:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+
+        .rekomendasi-list {
+            display: none;
+            margin-top: 10px;
+            border: 1px solid #A87C7C;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .rekomendasi-item-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 16px;
+            border-bottom: 1px solid #F0E4E4;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+            line-height: 1.4;
+            color: #333;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .rekomendasi-item-label:last-child { border-bottom: none; }
+
+        .rekomendasi-item-label:hover { background: #FEF9E7; }
+
+        .rekomendasi-item-label input {
+            width: auto;
+            margin-top: 3px;
+            accent-color: #B08A2D;
+        }
+
+        @media (max-width: 640px) {
+            .ai-generate-wrapper { align-items: stretch !important; }
+            .btn-generate-ai { width: 100% !important; justify-content: center !important; }
+        }
+
+        /* ==========================================
            ✅ FIX: RESPONSIVE HEADER FORM DI MOBILE
            ========================================== */
         @media (max-width: 640px) {
@@ -241,7 +348,7 @@
 
                 {{-- Foto Produk Katalog (Multi-Upload) --}}
                 <div class="form-group">
-                    <label>Foto Katalog (Bisa pilih lebih dari satu)</label>
+                    <label>Foto Produk (Bisa pilih lebih dari satu)</label>
                     <div class="custom-file-wrapper {{ $errors->has('foto') ? 'is-invalid' : '' }}">
                         <label for="foto" class="btn-pilih-file">Pilih File</label>
                         <span class="file-name-display" id="fileNameDisplay">Masukkan foto produk...</span>
@@ -253,8 +360,10 @@
 
                 {{-- Nama Katalog --}}
                 <div class="form-group">
-                    <label>Nama Katalog (Tari)</label>
-                    <input type="text" name="nama_katalog" id="nama_katalog" value="{{ old('nama_katalog') }}" placeholder="Masukkan nama tari/kostum..." required>
+                    <label>Nama Produk</label>
+                    <input type="text" name="nama_katalog" id="nama_katalog" value="{{ old('nama_katalog') }}" placeholder="Masukkan nama produk..." required>
+                    {{-- Rekomendasi nama produk dari AI (radio button) --}}
+                    <div id="rekomendasi-nama-katalog" class="rekomendasi-list"></div>
                 </div>
     
                 {{-- Kategori Dropdown --}}
@@ -271,6 +380,15 @@
                 {{-- Deskripsi --}}
                 <div class="form-group">
                     <label>Deskripsi</label>
+                    <div class="ai-generate-wrapper">
+                        <input type="text" id="prompt-ai-katalog" class="prompt-input"
+                            placeholder="Ketik instruksi/prompt tambahan untuk AI (opsional)..." style="display: none;">
+                        <button type="button" id="btn-generate-ai-katalog" class="btn-generate-ai">
+                            <img src="https://www.gstatic.com/lamda/images/gemini_sparkle_v002_d4735304ff6292a690345.svg"
+                                alt="Gemini" style="width: 16px; height: 16px; object-fit: contain;">
+                            <span id="btn-text-katalog">Generate dengan AI</span>
+                        </button>
+                    </div>
                     <textarea name="deskripsi" id="deskripsi_katalog" rows="6" placeholder="Masukkan deskripsi lengkap mengenai katalog ini..." required>{{ old('deskripsi') }}</textarea>
                 </div>
 
@@ -326,6 +444,159 @@
                 'Masukkan foto produk...'
             );
         }
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnGenerate = document.getElementById('btn-generate-ai-katalog');
+            const promptInput = document.getElementById('prompt-ai-katalog');
+            const btnText = document.getElementById('btn-text-katalog');
+            const namaInput = document.getElementById('nama_katalog');
+            const fileInput = document.getElementById('foto');
+            const rekomendasiContainer = document.getElementById('rekomendasi-nama-katalog');
+
+            if (!btnGenerate) return;
+
+            const API_URL = '{{ auth()->user()->peran === "superadmin" ? route("superadmin.katalog.generate-ai") : route("admin.katalog.generate-ai") }}';
+
+            let loadingInterval = null;
+            const loadingFrames = ['Memproses.', 'Memproses..', 'Memproses...', 'Memproses....', 'Memproses...', 'Memproses..', 'Memproses.'];
+
+            function mulaiAnimasiMemproses() {
+                if (!btnText) return;
+                let i = 0;
+                btnText.innerText = loadingFrames[0];
+                loadingInterval = setInterval(function () {
+                    i = (i + 1) % loadingFrames.length;
+                    btnText.innerText = loadingFrames[i];
+                }, 400);
+            }
+
+            function hentikanAnimasiMemproses() {
+                if (loadingInterval) {
+                    clearInterval(loadingInterval);
+                    loadingInterval = null;
+                }
+            }
+
+            function renderRekomendasi(titles) {
+                if (!rekomendasiContainer) return;
+
+                rekomendasiContainer.innerHTML = '';
+
+                if (!Array.isArray(titles) || titles.length === 0) {
+                    rekomendasiContainer.style.display = 'none';
+                    return;
+                }
+
+                titles.forEach(function (title) {
+                    const label = document.createElement('label');
+                    label.className = 'rekomendasi-item-label';
+
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'rekomendasi_nama_katalog';
+                    radio.value = title;
+                    radio.addEventListener('change', function () {
+                        if (namaInput) {
+                            namaInput.value = title;
+                            namaInput.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                    });
+
+                    const span = document.createElement('span');
+                    span.textContent = title;
+
+                    label.appendChild(radio);
+                    label.appendChild(span);
+                    rekomendasiContainer.appendChild(label);
+                });
+
+                rekomendasiContainer.style.display = 'block';
+            }
+
+            function isiDeskripsi(content) {
+                if (window.tinymce && tinymce.get('deskripsi_katalog')) {
+                    tinymce.get('deskripsi_katalog').setContent(content);
+                    tinymce.get('deskripsi_katalog').save();
+                } else {
+                    document.getElementById('deskripsi_katalog').value = content;
+                }
+            }
+
+            btnGenerate.addEventListener('click', async function () {
+                if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                    alert('Unggah minimal 1 foto barang katalog terlebih dahulu.');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('nama_barang', namaInput ? namaInput.value.trim() : '');
+                formData.append('prompt', promptInput ? promptInput.value.trim() : '');
+
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    formData.append('foto[]', fileInput.files[i]);
+                }
+
+                btnGenerate.disabled = true;
+                const originalText = btnText ? btnText.innerText : btnGenerate.innerHTML;
+                if (btnText) {
+                    mulaiAnimasiMemproses();
+                } else {
+                    btnGenerate.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+                }
+
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        let errorMessage = 'Server Error (' + response.status + ')';
+                        try {
+                            const errorJson = JSON.parse(errorText);
+                            errorMessage = errorJson.message || errorMessage;
+                        } catch (e) {
+                            console.error('HTML Error Response:', errorText);
+                        }
+                        throw new Error(errorMessage);
+                    }
+
+                    const data = await response.json();
+
+                    if (!data.success || !data.content) {
+                        throw new Error(data.message || 'Gagal generate dari server.');
+                    }
+
+                    renderRekomendasi(data.titles);
+                    isiDeskripsi(data.content);
+
+                    if (promptInput) {
+                        promptInput.style.display = 'block';
+                    }
+
+                    hentikanAnimasiMemproses();
+                    if (btnText) {
+                        btnText.innerText = 'Re-generate Katalog';
+                    } else {
+                        btnGenerate.innerHTML = '<i class="fas fa-sync-alt"></i> Re-generate Katalog';
+                    }
+                } catch (err) {
+                    hentikanAnimasiMemproses();
+                    console.error(err);
+                    alert('Terjadi kesalahan: ' + err.message);
+                    if (btnText) btnText.innerText = originalText;
+                } finally {
+                    btnGenerate.disabled = false;
+                }
+            });
+        });
     </script>
 
 

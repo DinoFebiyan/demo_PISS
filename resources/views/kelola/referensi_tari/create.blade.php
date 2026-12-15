@@ -1,6 +1,6 @@
 @extends('layouts.form')
 
-@section('title', 'Tambah Referensi Tari — JEB')
+@section('title', 'Tambah Referensi AI — JEB')
 
 @section('styles')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -72,6 +72,7 @@
         }
 
         .form-group input[type="text"],
+        .form-group select,
         .form-group textarea {
             width: 100%;
             padding: 12px 20px;
@@ -165,8 +166,8 @@
     <div class="page-container">
         <div class="form-header">
             <div>
-                <h1>Tambah Referensi Tari</h1>
-                <p>Knowledge Base AI</p>
+                <h1>Tambah Referensi AI</h1>
+                <p>Data &amp; foto referensi untuk membantu AI sanggar</p>
             </div>
             <div class="header-actions">
                 <a href="#" onclick="showPopupBatal(); return false;" class="btn-batal">
@@ -194,10 +195,10 @@
                 @endif
 
                 <div class="form-group">
-                    <label>Gambar Referensi Tari (Opsional)</label>
+                    <label>Gambar Referensi (Opsional)</label>
                     <div class="custom-file-wrapper">
                         <label for="gambar_referensi" class="btn-pilih-file">Pilih File</label>
-                        <span class="file-name-display" id="fileNameDisplay">Masukkan gambar referensi tari...</span>
+                        <span class="file-name-display" id="fileNameDisplay">Masukkan gambar referensi...</span>
                         <input type="file" id="gambar_referensi" name="gambar_referensi" accept="image/jpeg,image/png,image/jpg,image/webp" style="display:none" onchange="updateFileNameAndPreview(this)">
                     </div>
                     <div class="form-helper">Format: JPG, PNG, WEBP. Maks 2MB. Gambar ini dipakai AI sebagai acuan visual.</div>
@@ -205,13 +206,22 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Nama Tari</label>
-                    <input type="text" name="nama_tari" id="nama_tari" value="{{ old('nama_tari') }}" placeholder="Contoh: Tari Jejer Gandrung" required>
+                    <label>Kategori Referensi</label>
+                    <select name="kategori" id="kategori_referensi">
+                        <option value="tari" {{ old('kategori', 'tari') == 'tari' ? 'selected' : '' }}>Tarian Tradisional / Kreasi</option>
+                        <option value="event" {{ old('kategori') == 'event' ? 'selected' : '' }}>Festival / Event Sanggar</option>
+                        <option value="busana" {{ old('kategori') == 'busana' ? 'selected' : '' }}>Busana, Mahkota &amp; Properti (Katalog)</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
-                    <label>Nama Busana</label>
-                    <textarea name="nama_busana" id="nama_busana" rows="3" placeholder="Contoh: kebaya beludru hitam, selendang kuning, omprog...">{{ old('nama_busana') }}</textarea>
+                    <label>Nama Referensi (Tari / Event / Busana)</label>
+                    <input type="text" name="nama_tari" id="nama_tari" value="{{ old('nama_tari') }}" placeholder="Contoh: Tari Jejer Gandrung / Festival Joget Gandrung / Mahkota Omprog" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Detail Busana / Spesifikasi Bahan &amp; Ornamen</label>
+                    <textarea name="nama_busana" id="nama_busana" rows="3" placeholder="Contoh: kebaya beludru hitam, selendang kuning, ornamen omprog keemasan...">{{ old('nama_busana') }}</textarea>
                 </div>
 
                 <div class="form-group">
@@ -244,7 +254,7 @@
                 };
                 reader.readAsDataURL(file);
             } else {
-                display.textContent = 'Masukkan gambar referensi tari...';
+                display.textContent = 'Masukkan gambar referensi...';
                 display.style.color = '#b0b0b0';
                 preview.style.display = 'none';
             }
@@ -255,7 +265,7 @@
 
             const nama = document.getElementById('nama_tari');
             if (!nama.value.trim()) {
-                errors.push('Nama tari belum diisi');
+                errors.push('Nama referensi belum diisi');
             }
 
             const inputGambar = document.getElementById('gambar_referensi');

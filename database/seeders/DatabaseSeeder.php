@@ -225,27 +225,54 @@ class DatabaseSeeder extends Seeder
                 );
             }
 
-            // SEEDER REFERENSI TARI (KNOWLEDGE BASE AI)
+            // SEEDER REFERENSI AI (TARI, EVENT, BUSANA/PROPERTI)
             $referensiTari = [
                 [
                     'nama_tari' => 'Tari Jejer Gandrung',
-                    'nama_busana' => 'Kebaya beludru hitam, kain songket, selendang (sampur) kuning, hiasan kepala (omprog), kalung dan gelang khas Banyuwangi.',
+                    'kategori' => 'tari',
+                    'nama_busana' => 'Busana khas Tari Jejer Gandrung dengan omprog keemasan, kemben beludru hitam, kain batik Gajah Oling, selendang (sampur), dan properti kipas.',
                     'gerakan_khas' => 'Gerakan kipas dan selendang yang lembut, langkah jinjit (jengket), serta olah tubuh anggun mengikuti tempo gending Gandrung.',
                     'filosofi' => 'Menyimbolkan rasa syukur, keramahan, dan kegigihan masyarakat Banyuwangi; Gandrung menjadi bagian tradisi penyambutan tamu dan petik laut.',
                     'gambar_referensi' => null,
                 ],
                 [
                     'nama_tari' => 'Tari Seblang Olehsari',
-                    'nama_busana' => 'Busana adat dengan kain dan selendang khas, serta riasan tradisional penari Seblang.',
+                    'kategori' => 'tari',
+                    'nama_busana' => 'Mahkota bunga segar warna-warni beruntaian janur hijau penutup wajah, dilengkapi busana adat dan selendang khas penari Seblang.',
                     'gerakan_khas' => 'Gerakan yang mengikuti irama gending Seblang dengan pola langkah khas ritual adat.',
                     'filosofi' => 'Ritual sakral masyarakat Osing di Desa Olehsari sebagai bentuk syukur dan permohonan keselamatan serta kesuburan.',
                     'gambar_referensi' => null,
                 ],
                 [
                     'nama_tari' => 'Tari Sorote Lintang',
-                    'nama_busana' => 'Busana tari kreasi dengan aksen gemerlap yang menggambarkan cahaya bintang, dilengkapi riasan panggung.',
+                    'kategori' => 'tari',
+                    'nama_busana' => 'Busana tari kreasi Banyuwangi bernuansa gemerlap cahaya bintang dengan aksen payet dan riasan panggung.',
                     'gerakan_khas' => 'Gerakan lincah dan dinamis dengan permainan properti serta formasi kelompok yang rapi.',
                     'filosofi' => 'Menggambarkan cahaya bintang sebagai harapan, semangat muda, dan keindahan seni tari kreasi Banyuwangi.',
+                    'gambar_referensi' => null,
+                ],
+                [
+                    'nama_tari' => 'Festival Joget Gandrung',
+                    'kategori' => 'event',
+                    'nama_busana' => 'Busana lengkap Tari Gandrung Banyuwangi (omprog keemasan, kemben beludru hitam, sampur merah/kuning, kain batik Gajah Oling).',
+                    'gerakan_khas' => 'Kompetisi tari kategori Individu dan Kelompok untuk jenjang TK (Seblang Lukinto), SD A & B (Jejer Jaran Dawuk / Seblang Lukinto), serta SMP & SMA/Umum (Gurit Mangir / Kembang Dermo).',
+                    'filosofi' => 'Ajang pelestarian dan regenerasi seni tari tradisional Banyuwangi yang diselenggarakan Sanggar Seni Jiwa Etnik Blambangan untuk menumbuhkan kecintaan generasi muda terhadap budaya Gandrung.',
+                    'gambar_referensi' => null,
+                ],
+                [
+                    'nama_tari' => 'Mahkota Omprog Gandrung',
+                    'kategori' => 'busana',
+                    'nama_busana' => 'Mahkota khas penari Gandrung Banyuwangi terbuat dari kulit kerbau/sapi bertatahkan ornamen ukiran rumit berlapis warna emas, merah, dan hijau dengan hiasan bunga serta untaian manik-manik.',
+                    'gerakan_khas' => 'Digunakan sebagai mahkota utama pada pementasan Tari Jejer Gandrung, Gandrung Terop, maupun tari kreasi Blambangan.',
+                    'filosofi' => 'Melambangkan keagungan, kehormatan, serta karakter kuat perempuan Blambangan dalam tradisi seni pertunjukan Banyuwangi.',
+                    'gambar_referensi' => null,
+                ],
+                [
+                    'nama_tari' => 'Set Busana Gandrung Banyuwangi',
+                    'kategori' => 'busana',
+                    'nama_busana' => 'Satu set kostum tari adat Banyuwangi terdiri dari kemben beludru hitam berhias ornamen bordir emas, ilat-ilat, kain batik motif Gajah Oling, selendang (sampur) merah menyala, serta kelat bahu.',
+                    'gerakan_khas' => 'Dirancang nyaman untuk gerak tari dinamis, kibasan sampur, dan olah tubuh panggung.',
+                    'filosofi' => 'Memadukan keberanian (merah), keteguhan (hitam), dan kemuliaan budaya (emas) khas masyarakat Osing Banyuwangi.',
                     'gambar_referensi' => null,
                 ],
             ];

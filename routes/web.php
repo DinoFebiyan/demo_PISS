@@ -93,9 +93,13 @@ Route::prefix('admin')->middleware(['admin.auth'])->group(function () {
     Route::get('/kelola-event', [EventController::class, 'index'])->name('admin.kelola-event');
     Route::get('/kelola-event/tambah-event', [EventController::class, 'create'])->name('admin.tambah-event');
     Route::post('/kelola-event/store', [EventController::class, 'store'])->name('admin.store-event');
+    Route::post('/kelola-event/generate-ai', [EventController::class, 'generateAiEvent'])->name('admin.event.generate-ai');
     Route::get('/event/edit/{id}', [EventController::class, 'edit'])->name('admin.edit-event');
     Route::put('/event/update/{id}', [EventController::class, 'update'])->name('admin.update-event');
     Route::delete('/event/hapus/{id}', [EventController::class, 'destroy'])->name('admin.hapus-event');
+
+    // Kelola Katalog (Generate AI)
+    Route::post('/kelola-katalog/generate-ai', [KatalogController::class, 'generateAiKatalog'])->name('admin.katalog.generate-ai');
 
     // Kelola Berita
     Route::get('/kelola-berita', [BeritaController::class, 'index'])->name('admin.kelola-berita');
@@ -106,7 +110,7 @@ Route::prefix('admin')->middleware(['admin.auth'])->group(function () {
     Route::put('/berita/update/{id}', [BeritaController::class, 'update'])->name('admin.update-berita');
     Route::delete('/berita/hapus/{id}', [BeritaController::class, 'destroy'])->name('admin.hapus-berita');
 
-    // Kelola Referensi Tari (Knowledge Base AI)
+    // Kelola Referensi AI (Tari, Event, Busana)
     Route::get('/kelola-referensi-tari', [ReferensiTariController::class, 'index'])->name('admin.kelola-referensi-tari');
     Route::get('/kelola-referensi-tari/tambah', [ReferensiTariController::class, 'create'])->name('admin.tambah-referensi-tari');
     Route::post('/kelola-referensi-tari/store', [ReferensiTariController::class, 'store'])->name('admin.store-referensi-tari');
@@ -180,11 +184,13 @@ Route::prefix('superadmin')->middleware(['superadmin.auth'])->group(function () 
     Route::get('/katalog/edit/{id}', [KatalogController::class, 'edit'])->name('superadmin.edit-katalog');
     Route::put('/katalog/update/{id}', [KatalogController::class, 'update'])->name('superadmin.update-katalog');
     Route::delete('/katalog/hapus/{id}', [KatalogController::class, 'destroy'])->name('superadmin.hapus-katalog');
+    Route::post('/kelola-katalog/generate-ai', [KatalogController::class, 'generateAiKatalog'])->name('superadmin.katalog.generate-ai');
 
     // Kelola Event
     Route::get('/kelola-event', [EventController::class, 'index'])->name('superadmin.kelola-event');
     Route::get('/kelola-event/tambah-event', [EventController::class, 'create'])->name('superadmin.tambah-event');
     Route::post('/kelola-event/store', [EventController::class, 'store'])->name('superadmin.store-event');
+    Route::post('/kelola-event/generate-ai', [EventController::class, 'generateAiEvent'])->name('superadmin.event.generate-ai');
     Route::get('/event/edit/{id}', [EventController::class, 'edit'])->name('superadmin.edit-event');
     Route::put('/event/update/{id}', [EventController::class, 'update'])->name('superadmin.update-event');
     Route::delete('/event/hapus/{id}', [EventController::class, 'destroy'])->name('superadmin.hapus-event');
@@ -198,7 +204,7 @@ Route::prefix('superadmin')->middleware(['superadmin.auth'])->group(function () 
     Route::put('/berita/update/{id}', [BeritaController::class, 'update'])->name('superadmin.update-berita');
     Route::delete('/berita/hapus/{id}', [BeritaController::class, 'destroy'])->name('superadmin.hapus-berita');
 
-    // Kelola Referensi Tari (Knowledge Base AI)
+    // Kelola Referensi AI (Tari, Event, Busana)
     Route::get('/kelola-referensi-tari', [ReferensiTariController::class, 'index'])->name('superadmin.kelola-referensi-tari');
     Route::get('/kelola-referensi-tari/tambah', [ReferensiTariController::class, 'create'])->name('superadmin.tambah-referensi-tari');
     Route::post('/kelola-referensi-tari/store', [ReferensiTariController::class, 'store'])->name('superadmin.store-referensi-tari');

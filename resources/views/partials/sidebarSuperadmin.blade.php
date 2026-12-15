@@ -81,14 +81,6 @@
             Kelola Berita
         </a>
 
-        <a class="nav-item {{ request()->is('superadmin/*referensi-tari*') ? 'active' : '' }}" href="{{ route('superadmin.kelola-referensi-tari') }}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-            </svg>
-            Referensi Tari (AI)
-        </a>
-
         <a class="nav-item {{ request()->routeIs('superadmin.kelola-profil*') ? 'active' : '' }}" href="{{ route('superadmin.kelola-profil') }}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="4" width="18" height="16" rx="2"/>
@@ -100,6 +92,14 @@
         </a>
 
         <div class="nav-label">Sistem</div>
+
+        <a class="nav-item {{ request()->is('superadmin/*referensi-tari*') ? 'active' : '' }}" href="{{ route('superadmin.kelola-referensi-tari') }}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+            Referensi AI
+        </a>
 
         {{-- PERBAIKAN: Deteksi Active menggunakan Route Name --}}
         <a class="nav-item {{ request()->routeIs('superadmin.pengaturan-sistem*') ? 'active' : '' }}" href="{{ route('superadmin.pengaturan-sistem.index') }}">

@@ -43,6 +43,7 @@ class ReferensiTariController extends Controller
             $query->where(function ($q) use ($search) {
                 $like = DatabaseHelper::likeOperator();
                 $q->where('nama_tari', $like, '%'.$search.'%')
+                    ->orWhere('kategori', $like, '%'.$search.'%')
                     ->orWhere('nama_busana', $like, '%'.$search.'%')
                     ->orWhere('gerakan_khas', $like, '%'.$search.'%')
                     ->orWhere('filosofi', $like, '%'.$search.'%');
@@ -67,11 +68,14 @@ class ReferensiTariController extends Controller
     {
         $data = $request->validate([
             'nama_tari' => 'required|string|max:255',
+            'kategori' => 'nullable|in:tari,event,busana',
             'gambar_referensi' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'nama_busana' => 'nullable|string',
             'gerakan_khas' => 'nullable|string',
             'filosofi' => 'nullable|string',
         ]);
+
+        $data['kategori'] = $data['kategori'] ?? 'tari';
 
         if ($request->hasFile('gambar_referensi')) {
             $file = $request->file('gambar_referensi');
@@ -87,12 +91,12 @@ class ReferensiTariController extends Controller
 
         LogAktivitas::create([
             'user_id' => Auth::id(),
-            'aktivitas' => 'Menambahkan referensi tari: '.$referensi->nama_tari,
+            'aktivitas' => 'Menambahkan referensi AI: '.$referensi->nama_tari,
             'waktu' => now(),
         ]);
 
         return redirect()->route($this->routePrefix().'.kelola-referensi-tari')
-            ->with('success', 'Referensi tari berhasil ditambahkan.');
+            ->with('success', 'Referensi AI berhasil ditambahkan.');
     }
 
     public function edit($id)
@@ -109,11 +113,14 @@ class ReferensiTariController extends Controller
 
         $data = $request->validate([
             'nama_tari' => 'required|string|max:255',
+            'kategori' => 'nullable|in:tari,event,busana',
             'gambar_referensi' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'nama_busana' => 'nullable|string',
             'gerakan_khas' => 'nullable|string',
             'filosofi' => 'nullable|string',
         ]);
+
+        $data['kategori'] = $data['kategori'] ?? $referensi->kategori ?? 'tari';
 
         if ($request->hasFile('gambar_referensi')) {
             $file = $request->file('gambar_referensi');
@@ -133,12 +140,12 @@ class ReferensiTariController extends Controller
 
         LogAktivitas::create([
             'user_id' => Auth::id(),
-            'aktivitas' => 'Memperbarui referensi tari: '.$referensi->nama_tari,
+            'aktivitas' => 'Memperbarui referensi AI: '.$referensi->nama_tari,
             'waktu' => now(),
         ]);
 
         return redirect()->route($this->routePrefix().'.kelola-referensi-tari')
-            ->with('success', 'Referensi tari berhasil diperbarui.');
+            ->with('success', 'Referensi AI berhasil diperbarui.');
     }
 
     public function destroy($id)
@@ -151,11 +158,11 @@ class ReferensiTariController extends Controller
 
         LogAktivitas::create([
             'user_id' => Auth::id(),
-            'aktivitas' => 'Menghapus referensi tari: '.$namaTari,
+            'aktivitas' => 'Menghapus referensi AI: '.$namaTari,
             'waktu' => now(),
         ]);
 
         return redirect()->route($this->routePrefix().'.kelola-referensi-tari')
-            ->with('success', 'Referensi tari berhasil dihapus.');
+            ->with('success', 'Referensi AI berhasil dihapus.');
     }
 }

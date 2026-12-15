@@ -1,7 +1,7 @@
 @extends($layout)
 
-@section('title', 'Referensi Tari — JEB')
-@section('header_title', 'Referensi Tari (AI)')
+@section('title', 'Referensi AI — JEB')
+@section('header_title', 'Referensi AI')
 
 @section('content')
 <style>
@@ -199,18 +199,18 @@
 <div class="ref-wrapper">
     <div class="ref-toolbar">
         <form method="GET" action="{{ route($routePrefix.'.kelola-referensi-tari') }}" class="ref-search">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama tari, busana, gerakan, atau filosofi...">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama referensi, kategori, busana, gerakan, atau filosofi...">
             <button type="submit" title="Cari"><i class="fas fa-search"></i></button>
         </form>
         <a href="{{ route($routePrefix.'.tambah-referensi-tari') }}" class="ref-btn-add">
-            <i class="fas fa-plus"></i> Tambah Referensi Tari
+            <i class="fas fa-plus"></i> Tambah Referensi AI
         </a>
     </div>
 
     <div class="ref-card">
         <div class="ref-card-head">
-            <h3>Knowledge Base Referensi Tari</h3>
-            <p>Data ini otomatis dipakai AI sebagai konteks visual dan budaya saat membuat berita, tanpa perlu memilih tari di form berita.</p>
+            <h3>Daftar Referensi AI</h3>
+            <p>Data dan foto referensi di sini otomatis membantu AI mengenali tarian, festival/event, maupun busana & properti saat membuat draf Berita, Event, dan Katalog.</p>
         </div>
 
         <div class="ref-table-wrap">
@@ -218,7 +218,8 @@
                 <thead>
                     <tr>
                         <th>Gambar</th>
-                        <th>Nama Tari</th>
+                        <th>Nama Referensi</th>
+                        <th>Kategori</th>
                         <th>Nama Busana</th>
                         <th>Gerakan Khas</th>
                         <th>Filosofi</th>
@@ -236,6 +237,16 @@
                             @endif
                         </td>
                         <td><span class="ref-nama">{{ $item->nama_tari }}</span></td>
+                        <td class="ref-muted">
+                            @php
+                                $labelKategori = [
+                                    'tari' => 'Tarian Tradisional / Kreasi',
+                                    'event' => 'Festival / Event Sanggar',
+                                    'busana' => 'Busana, Mahkota & Properti',
+                                ][$item->kategori ?? 'tari'] ?? ($item->kategori ?? 'tari');
+                            @endphp
+                            {{ $labelKategori }}
+                        </td>
                         <td class="ref-muted">{{ $item->nama_busana ? \Illuminate\Support\Str::limit($item->nama_busana, 90) : '—' }}</td>
                         <td class="ref-muted">{{ $item->gerakan_khas ? \Illuminate\Support\Str::limit($item->gerakan_khas, 90) : '—' }}</td>
                         <td class="ref-muted">{{ $item->filosofi ? \Illuminate\Support\Str::limit($item->filosofi, 90) : '—' }}</td>
@@ -250,8 +261,8 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" style="text-align:center; padding:28px; color:var(--teks-abu);">
-                            Belum ada referensi tari. Tambahkan agar AI mengenali tarian sanggar.
+                        <td colspan="7" style="text-align:center; padding:28px; color:var(--teks-abu);">
+                            Belum ada referensi. Tambahkan data tarian, event, atau busana agar AI lebih mengenali sanggar.
                         </td>
                     </tr>
                     @endforelse
