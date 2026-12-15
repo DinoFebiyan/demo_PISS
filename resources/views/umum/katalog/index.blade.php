@@ -333,7 +333,7 @@
         .berita-banner-content h1 { font-size: 2rem !important; }
         .berita-banner-content p { font-size: 0.95rem !important; }
         .katalog-wrapper { width: 95%; margin: 24px auto; }
-        .katalog-grid { grid-template-columns: 1fr; gap: 20px; }
+        .katalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .news-pagination { flex-direction: column; align-items: center; }
     }
 

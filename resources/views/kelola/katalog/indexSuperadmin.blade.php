@@ -82,17 +82,19 @@
         background: #e2c0c0;
         color: #5a1a1a;
         border-radius: 12px;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 10px;
         font-weight: 700;
         font-size: 1rem;
         text-decoration: none;
         transition: all 0.2s;
         border: 1px solid #e8dede;
-        padding: 0 15px;
+        padding: 0 16px;
+        white-space: nowrap;
         min-width: 0;
+        box-sizing: border-box;
     }
     .katalog-btn-tambah:hover {
         background: #d4aeae;
@@ -589,7 +591,7 @@
                         </td>
                         <td style="font-weight:600">{{ $katalog->nama_katalog }}</td>
                         <td>{{ $katalog->kategori }}</td>
-                        <td>{{ Str::limit($katalog->deskripsi, 60) }}</td>
+                        <td>{{ Str::limit(strip_tags(html_entity_decode($katalog->deskripsi ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')), 60) }}</td>
                         <td><strong style="color: #333;">{{ $katalog->stok }}</strong></td>
                         <td>
                             @if($katalog->status == 'tersedia')

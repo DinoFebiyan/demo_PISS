@@ -84,17 +84,19 @@
         background: #e2c0c0;
         color: #5a1a1a;
         border-radius: 12px;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 10px;
         font-weight: 700;
         font-size: 1rem;
         text-decoration: none;
         transition: all 0.2s;
         border: 1px solid #e8dede;
-        padding: 0 15px;
+        padding: 0 16px;
+        white-space: nowrap;
         min-width: 0;
+        box-sizing: border-box;
     }
     .adm-btn-tambah:hover {
         background: #d4aeae;

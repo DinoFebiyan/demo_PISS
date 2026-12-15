@@ -463,13 +463,13 @@
         }
 
         .katalog-grid {
-            grid-template-columns: 1fr !important;
-            gap: 20px !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px !important;
         }
 
         .berita-grid {
-            grid-template-columns: 1fr !important;
-            gap: 20px !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px !important;
         }
         .berita-main {
             min-height: auto !important;

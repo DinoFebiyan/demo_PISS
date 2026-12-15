@@ -282,64 +282,38 @@
             min-width: 0;
         }
 
-        .btn-rekomendasi-judul {
+        .rekomendasi-list {
             display: none;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 0 14px;
-            border: 1px solid #D4A017;
-            border-radius: 12px;
-            background: #FEF9E7;
-            color: #B08A2D;
-            font-family: 'Poppins', sans-serif;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: all 0.2s ease;
-        }
-
-        .btn-rekomendasi-judul:hover {
-            background: #E4C15A;
-            color: #fff;
-        }
-
-        .judul-rekomendasi-dropdown {
-            display: none;
-            margin-top: 8px;
+            margin-top: 10px;
             border: 1px solid #A87C7C;
             border-radius: 12px;
             background: #fff;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
             overflow: hidden;
-            max-height: 220px;
-            overflow-y: auto;
         }
 
-        .judul-rekomendasi-item {
-            display: block;
-            width: 100%;
-            text-align: left;
-            padding: 11px 18px;
-            border: none;
+        .rekomendasi-item-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 16px;
             border-bottom: 1px solid #F0E4E4;
-            background: #fff;
-            color: #333;
             font-family: 'Poppins', sans-serif;
             font-size: 0.88rem;
             line-height: 1.4;
+            color: #333;
             cursor: pointer;
             transition: background 0.15s ease;
         }
 
-        .judul-rekomendasi-item:last-child {
-            border-bottom: none;
-        }
+        .rekomendasi-item-label:last-child { border-bottom: none; }
 
-        .judul-rekomendasi-item:hover {
-            background: #FEF9E7;
-            color: #8A4B4B;
+        .rekomendasi-item-label:hover { background: #FEF9E7; }
+
+        .rekomendasi-item-label input {
+            width: auto;
+            margin-top: 3px;
+            accent-color: #B08A2D;
         }
 
         @media (max-width: 640px) {
@@ -497,14 +471,10 @@
                 {{-- Judul Berita --}}
                 <div class="form-group">
                     <label>Judul Berita</label>
-                    <div class="judul-input-row">
-                        <input type="text" name="judul" id="judul_berita" value="{{ old('judul_berita') }}"
-                            placeholder="Masukkan judul berita..." required>
-                        <button type="button" id="btn-rekomendasi-judul" class="btn-rekomendasi-judul">
-                            <i class="fas fa-wand-magic-sparkles"></i> Gunakan rekomendasi judul
-                        </button>
-                    </div>
-                    <div id="judul-rekomendasi-dropdown" class="judul-rekomendasi-dropdown"></div>
+                    <input type="text" name="judul" id="judul_berita" value="{{ old('judul_berita') }}"
+                        placeholder="Masukkan judul berita..." required>
+                    {{-- Rekomendasi judul berita dari AI (radio button) --}}
+                    <div id="rekomendasi-judul-berita" class="rekomendasi-list"></div>
                 </div>
 
                 <div class="form-group">
@@ -1012,8 +982,7 @@
             const fileInput = document.getElementById('foto');
             const btnText = document.getElementById('btn-text');
             const judulInput = document.getElementById('judul_berita');
-            const btnRekomendasi = document.getElementById('btn-rekomendasi-judul');
-            const rekomendasiDropdown = document.getElementById('judul-rekomendasi-dropdown');
+            const rekomendasiContainer = document.getElementById('rekomendasi-judul-berita');
 
             if (!btnGenerate) return;
 
@@ -1039,56 +1008,41 @@
                 }
             }
 
-            function tutupRekomendasiJudul() {
-                if (rekomendasiDropdown) {
-                    rekomendasiDropdown.style.display = 'none';
-                }
-            }
+            function renderRekomendasi(titles) {
+                if (!rekomendasiContainer) return;
 
-            function renderJudulRekomendasi(titles) {
-                if (!btnRekomendasi || !rekomendasiDropdown) return;
-
-                rekomendasiDropdown.innerHTML = '';
+                rekomendasiContainer.innerHTML = '';
 
                 if (!Array.isArray(titles) || titles.length === 0) {
-                    btnRekomendasi.style.display = 'none';
-                    rekomendasiDropdown.style.display = 'none';
+                    rekomendasiContainer.style.display = 'none';
                     return;
                 }
 
                 titles.forEach(function (title) {
-                    const item = document.createElement('button');
-                    item.type = 'button';
-                    item.className = 'judul-rekomendasi-item';
-                    item.textContent = title;
-                    item.addEventListener('click', function () {
+                    const label = document.createElement('label');
+                    label.className = 'rekomendasi-item-label';
+
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'rekomendasi_judul_berita';
+                    radio.value = title;
+                    radio.addEventListener('change', function () {
                         if (judulInput) {
                             judulInput.value = title;
                             judulInput.dispatchEvent(new Event('input', { bubbles: true }));
                         }
-                        tutupRekomendasiJudul();
                     });
-                    rekomendasiDropdown.appendChild(item);
+
+                    const span = document.createElement('span');
+                    span.textContent = title;
+
+                    label.appendChild(radio);
+                    label.appendChild(span);
+                    rekomendasiContainer.appendChild(label);
                 });
 
-                btnRekomendasi.style.display = 'inline-flex';
-                rekomendasiDropdown.style.display = 'none';
-
-                btnRekomendasi.onclick = function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    rekomendasiDropdown.style.display =
-                        (rekomendasiDropdown.style.display === 'block') ? 'none' : 'block';
-                };
+                rekomendasiContainer.style.display = 'block';
             }
-
-            document.addEventListener('click', function (e) {
-                if (!rekomendasiDropdown) return;
-                if (e.target === btnRekomendasi || btnRekomendasi.contains(e.target)) return;
-                if (!rekomendasiDropdown.contains(e.target)) {
-                    tutupRekomendasiJudul();
-                }
-            });
 
             btnGenerate.addEventListener('click', async function () {
                 if (window._uploadProcessing) {
@@ -1147,7 +1101,7 @@
                         throw new Error(data.message || 'Gagal generate dari server.');
                     }
 
-                    renderJudulRekomendasi(data.titles);
+                    renderRekomendasi(data.titles);
 
                     if (window.tinymce && tinymce.get('isi_berita_editor')) {
                         tinymce.get('isi_berita_editor').setContent(data.content);
